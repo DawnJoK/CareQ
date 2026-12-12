@@ -1,5 +1,5 @@
 name: Codespace container
-# Builds the Codespaces dev container exactly as Codespaces does, then checks the app answers inside it.
+# Builds the Codespaces dev container exactly as Codespaces does, then checks the app, databases and viewers inside it.
 on:
   push: { branches: [fix-codespace], paths: ['.devcontainer/**', '.github/workflows/devcontainer.yml'] }
   workflow_dispatch:
@@ -9,12 +9,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [.devcontainer/devcontainer.json, .devcontainer/alt/devcontainer.json]
-    runs-on: ubuntu-latest
+        os: [ubuntu-22.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build and start the container
-        run: npx --yes @devcontainers/cli up --workspace-folder . --config ${{ matrix.config }}
-      - name: App and API answer inside the container
-        run: npx --yes @devcontainers/cli exec --workspace-folder . --config ${{ matrix.config }} bash -c "curl -sf localhost:8081/ | grep -q _expo/static && curl -sf localhost:4000/health && for i in $(seq 1 30); do curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && break; sleep 4; done && curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, name, card_number FROM patients ORDER BY id;' && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, doctor_id, patient_id, status FROM tokens ORDER BY id;'"
+        run: npx --yes @devcontainers/cli up --workspace-folder .
+      - name: App, databases and viewers answer inside the container
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c "curl -sf localhost:8081/ | grep -q _expo/static && curl -sf localhost:4000/health && for i in $(seq 1 30); do curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && break; sleep 4; done && curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, name, card_number FROM patients ORDER BY id;' && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, doctor_id, patient_id, status FROM tokens ORDER BY id;'"
+      - name: Docker daemon log
+        if: failure()
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c "tail -n 40 /tmp/dockerd.log" || true
