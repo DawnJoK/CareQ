@@ -3,14 +3,14 @@ groups:
     rules:
       # The brief: "alerts if lab-report delivery queues stall"
       - alert: LabReportDeliveryStalled
-        expr: increase(lab_reports_uploaded_total[1m]) > 0 and increase(stream_lab_events_processed_total[1m]) == 0
+        expr: sum(increase(lab_reports_uploaded_total[1m])) > 0 and (sum(increase(stream_lab_events_processed_total[1m])) or vector(0)) == 0
         for: 30s
         labels: { severity: critical }
         annotations:
           summary: "Lab reports are being uploaded but no 'Report Ready' events are being delivered"
       # Queue tokens are created but CDC events never reach the processor.
       - alert: TokenCdcPipelineStalled
-        expr: increase(tokens_created_total[1m]) > 0 and increase(stream_cdc_events_processed_total[1m]) == 0
+        expr: sum(increase(tokens_created_total[1m])) > 0 and (sum(increase(stream_cdc_events_processed_total[1m])) or vector(0)) == 0
         for: 30s
         labels: { severity: critical }
         annotations:

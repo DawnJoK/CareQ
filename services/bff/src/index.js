@@ -46,7 +46,7 @@ app.post('/internal/alerts', (req, res) => {
 app.get('/internal/alerts', (_req, res) => res.json(recentAlerts));
 
 // Brute-force guard on top of the per-account lockout in core-api: at most 20 login attempts / minute / IP.
-const loginLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const loginLimiter = rateLimit({ windowMs: 60_000, limit: Number(process.env.LOGIN_RATE_LIMIT || 20), standardHeaders: true, legacyHeaders: false });
 app.use('/graphql', (req, res, next) => (typeof req.body?.query === 'string' && /login\s*\(/.test(req.body.query) ? loginLimiter(req, res, next) : next()));
 
 const yoga = createYoga({

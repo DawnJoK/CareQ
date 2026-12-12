@@ -1,0 +1,50 @@
+name: Stack end-to-end
+# Starts the full Docker stack (Postgres, Mongo, Redis, Redpanda, Debezium, services, monitoring) and tests it.
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LOGIN_RATE_LIMIT: 500
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the stack
+        run: docker compose up --build -d
+      - name: Wait for services and the CDC connector
+        run: |
+          wait_for() { for i in $(seq 1 60); do eval "$2" >/dev/null 2>&1 && echo "OK  $1" && return 0; sleep 5; done; echo "TIMEOUT  $1"; return 1; }
+          wait_for bff              "curl -sf localhost:4000/health"
+          wait_for core-api         "curl -sf localhost:3001/health"
+          wait_for lab-service      "curl -sf localhost:3002/health"
+          wait_for stream-processor "curl -sf localhost:3003/health"
+          wait_for debezium "curl -sf localhost:8083/connectors/clinic-tokens-cdc/status | jq -e '.connector.state==\"RUNNING\" and .tasks[0].state==\"RUNNING\"'"
+          wait_for prometheus       "curl -sf localhost:9090/-/ready"
+          wait_for grafana          "curl -sf localhost:3000/api/health"
+      - name: Seed the demo queue
+        run: node tools/smoke/seed-queue.mjs
+      - name: Sign-in, roles, availability, emergency and live-notification checks
+        run: SMOKE_WAIT_MS=8000 node tools/smoke/auth-smoke.mjs
+      - name: Change data capture really flowed
+        run: |
+          curl -sf localhost:3003/metrics | grep -E '^stream_(cdc|availability|lab)_events_processed_total'
+          curl -sf localhost:3003/metrics | grep -E '^stream_cdc_events_processed_total\{[^}]*op="c"[^}]*\} [1-9]'
+      - name: Stalled-pipeline alert fires when CDC is stopped
+        run: |
+          docker compose stop debezium
+          TOKEN=$(node -e "import('./services/common/src/demo-accounts.js').then(async({DEMO_STAFF})=>{const s=DEMO_STAFF.find(x=>x.code==='nurse.joy');const r=await fetch('http://localhost:4000/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'mutation(\$i:String!,\$s:String!){login(type:\"staff\",id:\$i,secret:\$s){token}}',variables:{i:s.code,s:s.password}})});console.log((await r.json()).data.login.token)})")
+          echo "::add-mask::$TOKEN"
+          sleep 75
+          for p in 1 2 3; do curl -sf localhost:4000/graphql -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d "{\"query\":\"mutation{takeToken(doctorId:3,patientId:$p){number}}\"}" >/dev/null; sleep 20; done
+          for i in $(seq 1 24); do curl -sf localhost:9090/api/v1/alerts | jq -e '.data.alerts[] | select(.labels.alertname=="TokenCdcPipelineStalled" and .state=="firing")' && exit 0; sleep 5; done
+          echo "TokenCdcPipelineStalled did not fire"; curl -s localhost:9090/api/v1/alerts; exit 1
+      - name: Diagnostics
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=120 core-api bff stream-processor lab-service debezium debezium-register

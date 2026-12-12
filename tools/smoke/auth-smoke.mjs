@@ -5,6 +5,7 @@
 import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
 
 const BASE = process.env.BASE || 'http://localhost:4000';
+const WAIT = Number(process.env.SMOKE_WAIT_MS || 1500); // how long to wait for a pushed event (CDC is slower than the stand-in)
 let failed = 0;
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ` ${extra}`}`); if (!ok) failed++; };
 
@@ -102,13 +103,13 @@ check('cannot call the next patient while the doctor is away', code(await gql('m
 check('nurse not assigned cannot extend or end it', code(await gql('mutation($i:Int!){ endAvailability(id:$i) }', { i: blockId }, dev?.token)) === 'FORBIDDEN');
 check('assigned nurse extends the break', (await gql('mutation($i:Int!){ extendAvailability(id:$i,addMinutes:15){ endsAt } }', { i: blockId }, joy?.token)).data?.extendAvailability?.endsAt !== undefined);
 
-await new Promise((r) => setTimeout(r, 1500));
+await new Promise((r) => setTimeout(r, WAIT));
 const delay = events.find((e) => e.type === 'DOCTOR_DELAY');
 check('waiting patient is notified with the reason', !!delay && delay.reason === 'rounds' && /on rounds/.test(delay.message));
 check('notification names who updated it', !!delay && /updated by/i.test(delay.message));
 
 check('the doctor can end the break early (Doctor is back)', (await gql('mutation($i:Int!){ endAvailability(id:$i) }', { i: blockId }, drRao?.token)).data?.endAvailability === true);
-await new Promise((r) => setTimeout(r, 1500));
+await new Promise((r) => setTimeout(r, WAIT));
 check('patient is told the doctor is back', events.some((e) => e.type === 'DOCTOR_BACK'));
 const after = await gql(Q1, {}, p3?.token);
 check('doctor is available again and the wait goes back down', after.data?.queue.availability.state === 'available' && after.data.queue.waiting.find((w) => w.patientId === pat3.id)?.etaMinutes <= etaBefore + 1);
@@ -134,14 +135,14 @@ const seenByOther = (await gql(QE, {}, p3?.token)).data?.queue.waiting.find((w) 
 check("other patients see 'priority' but never the medical reason", seenByOther?.priority === true && seenByOther.emergencyReason === null && seenByOther.triageStatus === null);
 const seenByNurse = (await gql(QE, {}, joy?.token)).data?.queue.waiting.find((w) => w.patientId === pat.id);
 check('clinic staff see the reason and triage level', seenByNurse?.emergencyReason === 'chest_pain' && seenByNurse.triageLevel === 1);
-await new Promise((r) => setTimeout(r, 1500));
+await new Promise((r) => setTimeout(r, WAIT));
 const alert = staffWs.ev.find((e) => e.type === 'EMERGENCY_ALERT');
 check('clinic staff get a live emergency alert', !!alert && alert.level === 1 && /Chest pain/.test(alert.message));
 check('other patients never receive emergency alerts', !otherWs.ev.some((e) => e.type === 'EMERGENCY_ALERT') && !ownerWs.ev.some((e) => e.type === 'EMERGENCY_ALERT'));
 check('the patient is told the request was sent (with the 108 reminder)', ownerWs.ev.some((e) => e.type === 'EMERGENCY_REGISTERED' && /108/.test(e.message)));
 check('a patient cannot review emergency requests', code(await gql('mutation($t:Int!){ reviewEmergency(tokenId:$t,confirm:false) }', { t: emId }, p?.token)) === 'FORBIDDEN');
 check('staff downgrade a non-emergency to the regular queue', (await gql('mutation($t:Int!){ reviewEmergency(tokenId:$t,confirm:false) }', { t: emId }, joy?.token)).data?.reviewEmergency === true);
-await new Promise((r) => setTimeout(r, 1500));
+await new Promise((r) => setTimeout(r, WAIT));
 const afterTriage = (await gql(QE, {}, p?.token)).data?.queue.waiting.find((w) => w.patientId === pat.id);
 check('downgraded patient loses priority and the status is shown', afterTriage?.priority === false && afterTriage.triageStatus === 'downgraded' && afterTriage.ahead >= 1);
 check('the patient is told about the decision', ownerWs.ev.some((e) => e.type === 'TRIAGE_UPDATE' && e.status === 'downgraded'));

@@ -192,6 +192,7 @@ app.post('/tokens', wrap(async (req, res) => {
        RETURNING id, number, status`,
       [doctorId, patientId, makePriority, emergency?.reason ?? null, emergency?.level ?? null, emergency ? (isStaff(req.user) ? 'confirmed' : 'pending') : 'none']);
     await c.query('COMMIT');
+    await bustQueue(doctorId);
     tokensCreated.inc();
     log.info({ tokenId: rows[0].id, doctorId }, 'token issued');
     if (isStaff(req.user)) await audit(req.user, 'REGISTER_WALKIN', Number(patientId), { doctorId });
@@ -214,13 +215,15 @@ app.post('/doctors/:id/next', requireRole('doctor', 'nurse'), wrap(async (req, r
                     ORDER BY priority DESC, triage_level ASC NULLS LAST, number ASC LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING id, number, patient_id`, [doctorId])).rows[0] || null;
     await c.query('COMMIT');
+    await bustQueue(doctorId);
     tokensAdvanced.inc();
     res.json({ nowServing: next });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }));
 
 app.post('/tokens/:id/no-show', requireRole('doctor', 'nurse'), wrap(async (req, res) => {
-  const { rowCount } = await pool.query(`UPDATE tokens SET status='no_show', ended_at=now() WHERE id=$1 AND status='waiting'`, [req.params.id]);
+  const { rows, rowCount } = await pool.query(`UPDATE tokens SET status='no_show', ended_at=now() WHERE id=$1 AND status='waiting' RETURNING doctor_id`, [req.params.id]);
+  if (rows[0]) await bustQueue(rows[0].doctor_id);
   res.status(rowCount ? 200 : 404).json({ ok: !!rowCount });
 }));
 
