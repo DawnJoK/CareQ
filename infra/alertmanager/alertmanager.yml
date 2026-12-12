@@ -1,0 +1,12 @@
+route:
+  receiver: careq-bff
+  group_by: [alertname]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 1h
+receivers:
+  - name: careq-bff
+    webhook_configs:
+      - url: http://bff:4000/internal/alerts
+        send_resolved: true
+  # Production: add Slack/PagerDuty/email receivers here.

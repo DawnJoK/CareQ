@@ -1,0 +1,29 @@
+{
+  "name": "careq",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CareQ - clinic queue, lab report and medicine reminder app",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "app": "npm --workspace @careq/shell run start",
+    "app:web": "npm --workspace @careq/shell run web",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present && npm run test:services",
+    "test:services": "node --test services/common/src/auth.test.js services/core-api/src/estimate.test.js services/core-api/src/validate.test.js services/lab-service/src/ranges.test.js services/stream-processor/src/notify.test.js services/bff/src/hub.test.js",
+    "stack:up": "docker compose up --build -d",
+    "stack:down": "docker compose down",
+    "web:build": "npm --workspace @careq/shell exec -- expo export --platform web --output-dir ../../dist-web",
+    "web:serve": "node tools/serve-dist.mjs",
+    "web:prod": "npm run web:build && npm run web:serve"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.12.0",
+    "eslint": "^9.12.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-security": "^3.0.1",
+    "globals": "^15.11.0"
+  }
+}

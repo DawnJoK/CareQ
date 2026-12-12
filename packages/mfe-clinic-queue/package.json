@@ -1,0 +1,2 @@
+{ "name": "@careq/mfe-clinic-queue", "version": "1.0.0", "private": true, "main": "src/index.js",
+  "dependencies": { "@careq/mfe-sdk": "*" }, "peerDependencies": { "react": "*", "react-native": "*" } }

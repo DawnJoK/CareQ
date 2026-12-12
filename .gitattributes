@@ -1,0 +1,7 @@
+# Keep line endings as LF everywhere (shell scripts and Dockerfiles must not get CRLF on Windows checkouts)
+* text=auto eol=lf
+*.png binary
+*.pptx binary
+*.ttf binary
+*.ico binary
+*.ps1 text eol=crlf

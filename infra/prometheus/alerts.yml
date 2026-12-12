@@ -1,0 +1,54 @@
+groups:
+  - name: careq-pipeline
+    rules:
+      # The brief: "alerts if lab-report delivery queues stall"
+      - alert: LabReportDeliveryStalled
+        expr: increase(lab_reports_uploaded_total[1m]) > 0 and increase(stream_lab_events_processed_total[1m]) == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Lab reports are being uploaded but no 'Report Ready' events are being delivered"
+      # Queue tokens are created but CDC events never reach the processor.
+      - alert: TokenCdcPipelineStalled
+        expr: increase(tokens_created_total[1m]) > 0 and increase(stream_cdc_events_processed_total[1m]) == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Queue tokens are changing in Postgres but CDC events are not being processed (Debezium/Kafka/processor stalled)"
+      - alert: ConsumerLagHigh
+        expr: max by (topic) (stream_consumer_lag) > 100
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Stream consumer lag > 100 on {{ $labels.topic }}"
+      - alert: EventHandlingFailures
+        expr: increase(stream_processing_failures_total[2m]) > 3
+        labels: { severity: warning }
+        annotations:
+          summary: "Stream processor failing to handle events on {{ $labels.topic }}"
+  - name: careq-service-health
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 20s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} is down"
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[1m])) by (service) / sum(rate(http_requests_total[1m])) by (service) > 0.05
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "5xx error rate above 5% on {{ $labels.service }}"
+      - alert: SlowQueueApi
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{service="bff"}[2m])) by (le)) > 0.5
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "BFF p95 latency above 500ms"
+      - alert: LowCacheHitRatio
+        expr: sum(rate(cache_requests_total{result="hit"}[5m])) / sum(rate(cache_requests_total[5m])) < 0.3
+        for: 5m
+        labels: { severity: info }
+        annotations:
+          summary: "Cache hit ratio below 30%"

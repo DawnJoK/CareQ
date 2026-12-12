@@ -1,0 +1,197 @@
+# CareQ - full local stack. `docker compose up --build`
+name: careq
+
+x-svc-env: &svc-env
+  KAFKA_BROKERS: redpanda:9092
+  REDIS_URL: redis://redis:6379
+  LOG_LEVEL: info
+  # Shared signing key for access tokens. Override with a long random value: JWT_SECRET=... docker compose up
+  JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+  SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-true}
+
+services:
+  # ---------- Data layer (polyglot persistence) ----------
+  postgres:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10"]
+    environment:
+      POSTGRES_USER: careq
+      POSTGRES_PASSWORD: careq_dev_pw
+      POSTGRES_DB: careq
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careq -d careq"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongodata:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ---------- Event streaming + CDC ----------
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=512M
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    ports: ["19092:9092", "9644:9644"]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 8s
+      timeout: 5s
+      retries: 20
+
+  redpanda-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    depends_on:
+      redpanda: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - rpk topic create clinic.public.tokens clinic.public.doctor_unavailability notifications lab.results -p 3 -X brokers=redpanda:9092 || true
+    restart: "no"
+
+  debezium:
+    image: quay.io/debezium/connect:2.7
+    depends_on:
+      redpanda-init: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GROUP_ID: careq-debezium
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+    ports: ["8083:8083"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors || exit 1"]
+      interval: 8s
+      timeout: 5s
+      retries: 30
+
+  debezium-register:
+    image: curlimages/curl:8.10.1
+    depends_on:
+      debezium: { condition: service_healthy }
+    volumes:
+      - ./infra/debezium/register.sh:/register.sh:ro
+      - ./infra/debezium/tokens-connector.json:/tokens-connector.json:ro
+    entrypoint: ["/bin/sh", "/register.sh"]
+    restart: "no"
+
+  # ---------- Backend services ----------
+  core-api:
+    build: { context: ./services, dockerfile: core-api/Dockerfile }
+    environment:
+      <<: *svc-env
+      PORT: 3001
+      DATABASE_URL: postgres://careq:careq_dev_pw@postgres:5432/careq
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda-init: { condition: service_completed_successfully }
+    ports: ["3001:3001"]
+
+  lab-service:
+    build: { context: ./services, dockerfile: lab-service/Dockerfile }
+    environment:
+      <<: *svc-env
+      PORT: 3002
+      MONGO_URL: mongodb://mongo:27017/careq_labs
+    depends_on:
+      mongo: { condition: service_healthy }
+      redpanda-init: { condition: service_completed_successfully }
+    ports: ["3002:3002"]
+
+  stream-processor:
+    build: { context: ./services, dockerfile: stream-processor/Dockerfile }
+    environment:
+      <<: *svc-env
+      PORT: 3003
+      CORE_API_URL: http://core-api:3001
+    depends_on:
+      core-api: { condition: service_started }
+      debezium-register: { condition: service_completed_successfully }
+    ports: ["3003:3003"]
+
+  bff:
+    build: { context: ./services, dockerfile: bff/Dockerfile }
+    environment:
+      <<: *svc-env
+      PORT: 4000
+      CORE_API_URL: http://core-api:3001
+      LAB_API_URL: http://lab-service:3002
+      CORS_ORIGIN: "*"
+    depends_on:
+      - core-api
+      - lab-service
+      - stream-processor
+    ports: ["4000:4000"]
+
+  # ---------- Observability ----------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports: ["9093:9093"]
+
+  loki:
+    image: grafana/loki:3.1.1
+    command: -config.file=/etc/loki/local-config.yaml
+    ports: ["3100:3100"]
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./infra/promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus, loki]
+
+volumes:
+  pgdata:
+  mongodata:
