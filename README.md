@@ -14,6 +14,14 @@ fictional, per browser tab, and resets on reload. Its sign-in only illustrates t
 Kafka and CDC are in `services/` and are tested by the **Stack end-to-end** workflow. Demo accounts:
 [`services/common/src/demo-accounts.js`](services/common/src/demo-accounts.js). Rebuild with `npm run demo:build`.
 
+## Run the real stack in GitHub Codespaces (no local Docker needed)
+
+On the repository page choose **Code > Codespaces > Create codespace on main**. The first start takes several minutes: it starts
+Postgres, MongoDB, Redis, Redpanda, Debezium, the services and monitoring, adds a demo queue and serves the app. Open the
+**Ports** tab and click **CareQ app** (port 8081); Grafana is on 3000. Demo accounts:
+[`services/common/src/demo-accounts.js`](services/common/src/demo-accounts.js). Keep the ports private, and stop the codespace
+when you are done so it does not use up free hours. To restart by hand: `bash scripts/codespace-start.sh`.
+
 ## Run it
 
 Prerequisites: Docker Desktop, Node 20+.

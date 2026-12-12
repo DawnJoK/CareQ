@@ -48,3 +48,23 @@ jobs:
         run: |
           docker compose ps -a
           docker compose logs --no-color --tail=120 core-api bff stream-processor lab-service debezium debezium-register
+  codespace-start:
+    # The one-command start used by GitHub Codespaces, on a clean machine, checked through the web server.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/codespace-start.sh
+      - name: App, API and live channel on one address
+        run: |
+          curl -sf localhost:8081/ | grep -q '_expo/static'
+          node -e "import('./services/common/src/demo-accounts.js').then(async({DEMO_PATIENTS:[p]})=>{const r=await fetch('http://localhost:8081/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'mutation(\$i:String!,\$s:String!){login(type:\"patient\",id:\$i,secret:\$s){token}}',variables:{i:p.cardNumber,s:p.pin}})});const token=(await r.json()).data.login.token;const ws=new WebSocket('ws://localhost:8081/ws');setTimeout(()=>process.exit(1),15000);ws.onopen=()=>ws.send(JSON.stringify({type:'sub',token}));ws.onmessage=(e)=>{if(JSON.parse(e.data).type==='SUBSCRIBED'){console.log('sign-in and live channel OK');process.exit(0)}}})"
+      - name: Diagnostics
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=80 core-api bff debezium-register
+          cat /tmp/careq-web.log || true

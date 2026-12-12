@@ -7,7 +7,9 @@ export * from './i18n.js';
 export * from './platform.js';
 export * from './motion.js';
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
+// 'same-origin': the web server that serves the app also forwards /graphql and /ws (tools/serve-dist.mjs with API_PROXY).
+const CONFIGURED = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
+export const API_URL = CONFIGURED === 'same-origin' && typeof window !== 'undefined' ? window.location.origin : CONFIGURED;
 
 let authToken = null;
 
