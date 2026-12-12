@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import {
   promClient as client, createLogger, initMetrics, httpMetrics, metricsHandler, createRedis, cacheAside, withRetry,
@@ -42,6 +43,8 @@ const auditStaffRead = (req, action) => (isStaff(req.user) ? audit(req.user, act
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 app.use(httpMetrics());
+// Generous ceiling (all app traffic arrives from the BFF's address); stops a runaway or hostile caller.
+app.use(rateLimit({ windowMs: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MIN || 6000), standardHeaders: true, legacyHeaders: false, skip: (r) => r.path === '/metrics' || r.path === '/health' }));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.get('/metrics', metricsHandler);
 

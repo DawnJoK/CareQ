@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { MongoClient, ObjectId } from 'mongodb';
 import {
   promClient as client, createLogger, initMetrics, httpMetrics, metricsHandler, createKafka, withRetry, TOPICS,
@@ -57,6 +58,8 @@ if ((await reports.countDocuments()) === 0) {
 const app = express();
 app.use(express.json());
 app.use(httpMetrics());
+// Generous ceiling (all app traffic arrives from the BFF's address); stops a runaway or hostile caller.
+app.use(rateLimit({ windowMs: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MIN || 6000), standardHeaders: true, legacyHeaders: false, skip: (r) => r.path === '/metrics' || r.path === '/health' }));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.get('/metrics', metricsHandler);
 app.use(authenticate()); // every route below needs a valid token
@@ -89,17 +92,22 @@ app.get('/reports/:id', wrap(async (req, res) => {
 // Daily medication check-ins (NoSQL: high-write, flexible shape)
 app.post('/checkins', requireRole('patient'), wrap(async (req, res) => {
   const patientId = req.user.sub; // a patient can only check in for themselves
-  const { prescriptionId, slot, taken = true } = req.body || {};
-  if (!prescriptionId || !['morning', 'afternoon', 'night'].includes(slot)) return res.status(400).json({ error: 'patientId, prescriptionId, slot required' });
+  const { taken = true } = req.body || {};
+  // rebuild every query value from a checked type so request objects can never become query operators
+  const prescriptionId = Number(req.body?.prescriptionId);
+  const slot = ['morning', 'afternoon', 'night'].find((x) => x === req.body?.slot);
+  if (!Number.isInteger(prescriptionId) || prescriptionId < 1 || !slot) return res.status(400).json({ error: 'patientId, prescriptionId, slot required' });
   const date = new Date().toISOString().slice(0, 10);
   await checkins.updateOne(
-    { patientId: Number(patientId), prescriptionId: Number(prescriptionId), slot, date },
+    { patientId: Number(patientId), prescriptionId, slot, date },
     { $set: { taken: !!taken, at: new Date() } }, { upsert: true });
   checkinsTotal.inc({ taken: String(!!taken) });
   res.status(201).json({ ok: true });
 }));
 app.get('/patients/:id/checkins', ownerOrStaff('id'), wrap(async (req, res) => {
-  const date = req.query.date || new Date().toISOString().slice(0, 10);
+  // only a plain YYYY-MM-DD string: ?date[$ne]=x would otherwise reach MongoDB as an operator
+  const asked = String(req.query.date ?? '');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : new Date().toISOString().slice(0, 10);
   res.json(await checkins.find({ patientId: Number(req.params.id), date }, { projection: { _id: 0 } }).toArray());
 }));
 

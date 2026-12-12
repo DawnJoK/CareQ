@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node src/index.js", "test": "node --test" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "@careq/common": "file:../common",
     "express": "^4.21.0",
+    "express-rate-limit": "^7.4.1",
     "mongodb": "^6.9.0"
   }
 }

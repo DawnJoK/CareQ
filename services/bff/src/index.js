@@ -24,8 +24,19 @@ const hub = new Hub();
 const recentAlerts = [];
 
 const app = express();
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+// Content Security Policy stays on; the extra sources are only what the GraphiQL playground at /graphql loads.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      'script-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+      'img-src': ["'self'", 'data:', 'https://raw.githubusercontent.com'],
+    },
+  },
+}));
+// Browsers may only call this API from the listed web origins (native apps send no Origin and are unaffected).
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:8081').split(',').map((o) => o.trim());
+app.use(cors({ origin: (origin, done) => done(null, ALLOWED_ORIGINS.includes(origin)) }));
 app.use(express.json());
 app.use(httpMetrics());
 app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: true, legacyHeaders: false, skip: (r) => r.path === '/metrics' }));
@@ -34,11 +45,17 @@ app.get('/health', (_req, res) => res.json({ ok: true }));
 app.get('/metrics', metricsHandler);
 
 // Alertmanager webhook: surfaces monitoring alerts in logs and in the demo UI.
+/** Webhook text is untrusted: single line, bounded length, before it is logged or shown. */
+const clean = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, 200);
 app.post('/internal/alerts', (req, res) => {
-  for (const a of req.body?.alerts ?? []) {
-    alertsReceived.inc({ severity: a.labels?.severity ?? 'none' });
-    recentAlerts.unshift({ name: a.labels?.alertname, status: a.status, summary: a.annotations?.summary, at: new Date().toISOString() });
-    log.warn({ alert: a.labels?.alertname, status: a.status }, 'ALERT ' + (a.annotations?.summary ?? ''));
+  for (const a of (Array.isArray(req.body?.alerts) ? req.body.alerts : []).slice(0, 20)) {
+    const severity = ['critical', 'warning', 'info'].find((x) => x === a?.labels?.severity) ?? 'none';
+    const name = clean(a?.labels?.alertname);
+    const status = clean(a?.status);
+    const summary = clean(a?.annotations?.summary);
+    alertsReceived.inc({ severity });
+    recentAlerts.unshift({ name, status, summary, at: new Date().toISOString() });
+    log.warn({ alert: name, status, summary }, 'ALERT received');
   }
   recentAlerts.splice(20);
   res.json({ ok: true });
@@ -54,6 +71,7 @@ const yoga = createYoga({
   context: ({ request }) => ({ auth: request.headers.get('authorization') }),
   graphqlEndpoint: '/graphql',
   maskedErrors: false,
+  cors: false, // the express cors() above is the single CORS policy
   logging: { debug: () => {}, info: () => {}, warn: (...a) => log.warn(a), error: (...a) => log.error(a) },
 });
 app.use('/graphql', yoga);

@@ -147,7 +147,7 @@ services:
       PORT: 4000
       CORE_API_URL: http://core-api:3001
       LAB_API_URL: http://lab-service:3002
-      CORS_ORIGIN: "*"
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
       LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20}
     depends_on:
       - core-api
