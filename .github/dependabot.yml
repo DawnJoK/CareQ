@@ -1,27 +1,50 @@
+# Major upgrades are done deliberately. In the app, Expo SDK 52 fixes the versions of Expo, React and React Native
+# packages, so those are upgraded together with the SDK, not one by one.
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule: { interval: weekly }
-    # major upgrades are done deliberately (Expo pins React / React Native versions)
-    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
-  - package-ecosystem: npm
-    directory: /services/core-api
-    schedule: { interval: weekly }
-    # major upgrades are done deliberately (Expo pins React / React Native versions)
-    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
-  - package-ecosystem: npm
-    directory: /services/bff
-    schedule: { interval: weekly }
-    # major upgrades are done deliberately (Expo pins React / React Native versions)
-    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
-  - package-ecosystem: docker
-    directory: /services/bff
-    schedule: { interval: weekly }
-    # major upgrades are done deliberately (Expo pins React / React Native versions)
-    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
-  - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly }
-    # major upgrades are done deliberately (Expo pins React / React Native versions)
-    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
+- package-ecosystem: npm
+  directory: /
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
+  - dependency-name: expo*
+  - dependency-name: '@expo/*'
+  - dependency-name: react
+  - dependency-name: react-dom
+  - dependency-name: react-native*
+  - dependency-name: '@react-native*'
+- package-ecosystem: npm
+  directory: /services/core-api
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
+- package-ecosystem: npm
+  directory: /services/bff
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
+- package-ecosystem: docker
+  directory: /services/bff
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major

@@ -63,6 +63,7 @@ jobs:
     # needs "Dependency graph" enabled in the repository settings (Code security)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    continue-on-error: true # advisory until the repository setting is on; remove this line afterwards
     steps:
       - uses: actions/checkout@v4
       - uses: actions/dependency-review-action@v4

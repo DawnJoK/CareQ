@@ -1,1 +1,14 @@
-{"name":"careq-deck","private":true,"scripts":{"build":"node build.js"},"dependencies":{"pptxgenjs":"^3.12.0","ws":"^8.23.2"}}
+{
+  "name": "careq-deck",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^3.12.0",
+    "ws": "^8.23.2"
+  },
+  "overrides": {
+    "image-size": "^2.0.3"
+  }
+}
