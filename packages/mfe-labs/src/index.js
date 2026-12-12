@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { gql, useAsync, usePush, useSession, useT, haptic, colors } from '@careq/mfe-sdk';
+import { gql, useAsync, usePush, useSession, useT, haptic, colors, fmtDate } from '@careq/mfe-sdk';
 import { Btn, Card, T, Badge, Page, Cols, Stat, StatRow, EmptyState } from '@careq/mfe-sdk/src/ui.js';
 
 export const manifest = { id: 'labs', title: 'Lab reports', icon: 'flask' };
 
 export default function LabsMFE() {
-  const { patientId } = useSession();
+  const { patientId, lang } = useSession();
   const t = useT();
   const [msg, setMsg] = useState('');
   const [picking, setPicking] = useState(null); // report whose follow-up is being booked
@@ -40,7 +40,7 @@ export default function LabsMFE() {
         <Card>
           <T k="h">{t('upcoming_appts')}</T>
           {appointments.map((x) => (
-            <T key={x.id} style={{ marginTop: 6 }}>{new Date(x.slotStart).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {x.doctorName} ({x.specialty})</T>
+            <T key={x.id} style={{ marginTop: 6 }}>{fmtDate(x.slotStart, lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {x.doctorName} ({x.specialty})</T>
           ))}
         </Card>
       )}
@@ -53,7 +53,7 @@ export default function LabsMFE() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
                     <T k="h">{r.testName}</T>
-                    <T k="small" color={colors.muted}>{new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</T>
+                    <T k="small" color={colors.muted}>{fmtDate(r.createdAt, lang)}</T>
                   </View>
                   <Badge tone={r.hasAlerts ? 'warn' : 'ok'} icon={r.hasAlerts ? 'alert-circle' : 'checkmark-circle'} label={r.hasAlerts ? 'Review' : 'Normal'} />
                 </View>

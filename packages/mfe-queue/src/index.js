@@ -77,7 +77,10 @@ export default function QueueMFE() {
                 )}
                 <T color="#E3EFFA" style={{ marginTop: 4 }}>{t('est_wait', { m: mine.etaMinutes })}</T>
                 <View style={{ marginTop: 10 }}><Badge tone={mine.leaveInMinutes > 0 ? 'ok' : 'warn'} icon="walk" label={mine.leaveInMinutes > 0 ? t('leave_in', { m: mine.leaveInMinutes }) : t('come_now')} /></View>
-                <Btn kind="onDark" icon="volume-high" title={t('read_aloud')} onPress={() => speak(`${t('your_token')} ${mine.number}. ${t('ahead', { n: mine.ahead })}. ${t('est_wait', { m: mine.etaMinutes })}`, lang)} />
+                <Btn kind="onDark" icon="volume-high" title={t('read_aloud')} onPress={() => {
+                  const spoken = speak(`${t('your_token')} ${mine.number}. ${t('ahead', { n: mine.ahead })}. ${t('est_wait', { m: mine.etaMinutes })}`, lang);
+                  setMsg(spoken ? '' : 'No voice for this language is installed on this device, so it cannot be read aloud.');
+                }} />
               </View>
             ) : (
               <BookingCard t={t} onSubmit={takeToken} away={q.availability.state === 'unavailable'} />

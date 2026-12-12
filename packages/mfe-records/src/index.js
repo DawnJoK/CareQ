@@ -3,13 +3,12 @@
 //   ClinicianPatients   - doctors/nurses search patients and update their chart (role limits enforced by the backend)
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { gql, useAsync, useSession, haptic, colors } from '@careq/mfe-sdk';
+import { gql, useAsync, useSession, haptic, colors, fmtDate } from '@careq/mfe-sdk';
 import { Btn, Card, T, Badge, Avatar, Page, Cols, Stat, StatRow, SectionTitle, EmptyState, Field, Chip } from '@careq/mfe-sdk/src/ui.js';
 
 export const manifest = { id: 'records', title: 'Records', icon: 'document-text' };
 
-const when = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const AT = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
 const bp = (v) => (v.bpSystolic ? `${v.bpSystolic}/${v.bpDiastolic}` : '—');
 const bpHigh = (v) => v && (v.bpSystolic >= 140 || v.bpDiastolic >= 90);
 const ACTIONS = {
@@ -29,6 +28,7 @@ function Section({ title, action, children }) {
 }
 
 function VitalsView({ vitals }) {
+  const { lang } = useSession();
   const last = vitals[0];
   if (!last) return <Card><EmptyState icon="pulse-outline" text="No vitals recorded yet." /></Card>;
   return (
@@ -43,7 +43,7 @@ function VitalsView({ vitals }) {
         {vitals.slice(0, 8).map((v, i) => (
           <View key={v.id} style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
             <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '600' }}>{when(v.recordedAt)}</T>
+              <T style={{ fontWeight: '600' }}>{fmtDate(v.recordedAt, lang, AT)}</T>
               <T k="small" color={colors.muted}>by {v.recordedBy}</T>
             </View>
             <T style={{ marginRight: 12 }}>BP {bp(v)}</T>
@@ -56,10 +56,11 @@ function VitalsView({ vitals }) {
 }
 
 function NotesView({ notes }) {
+  const { lang } = useSession();
   if (!notes.length) return <Card><EmptyState icon="document-outline" text="No visit notes yet." /></Card>;
   return notes.map((n) => (
     <Card key={n.id}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T style={{ fontWeight: '700' }}>{n.author}</T><T k="small" color={colors.muted}>{day(n.createdAt)}</T></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T style={{ fontWeight: '700' }}>{n.author}</T><T k="small" color={colors.muted}>{fmtDate(n.createdAt, lang)}</T></View>
       <T style={{ marginTop: 6 }}>{n.note}</T>
     </Card>
   ));
@@ -67,7 +68,7 @@ function NotesView({ notes }) {
 
 // ---------- patient: own record ----------
 export function PatientRecord() {
-  const { patientId } = useSession();
+  const { patientId, lang } = useSession();
   const d = useAsync(() => gql('query($p:Int!){ vitals(patientId:$p){id recordedAt recordedBy bpSystolic bpDiastolic pulse spo2 tempC weightKg} visitNotes(patientId:$p){id createdAt author note} accessLog(patientId:$p){at actor role action} }', { p: patientId }), [patientId], 'record');
   const data = d.data;
   return (
@@ -81,7 +82,7 @@ export function PatientRecord() {
             {(data?.accessLog ?? []).map((a, i) => (
               <View key={`${a.at}-${i}`} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
                 <T><T style={{ fontWeight: '700' }}>{a.actor}</T> {ACTIONS[a.action] ?? a.action.toLowerCase().replace(/_/g, ' ')}</T>
-                <T k="small" color={colors.muted}>{a.role} · {when(a.at)}</T>
+                <T k="small" color={colors.muted}>{a.role} · {fmtDate(a.at, lang, AT)}</T>
               </View>
             ))}
           </Card>
@@ -125,7 +126,7 @@ export function ClinicianPatients() {
 }
 
 function Chart({ patient }) {
-  const { user } = useSession();
+  const { user, lang } = useSession();
   const isDoctor = user.role === 'doctor';
   const [msg, setMsg] = useState('');
   const [open, setOpen] = useState(null); // which add-form is showing
@@ -182,7 +183,7 @@ function Chart({ patient }) {
         {(d?.labReports ?? []).map((r) => (
           <Card key={r.id} tone={r.hasAlerts ? 'warn' : undefined}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View><T k="h">{r.testName}</T><T k="small" color={colors.muted}>{day(r.createdAt)}</T></View>
+              <View><T k="h">{r.testName}</T><T k="small" color={colors.muted}>{fmtDate(r.createdAt, lang)}</T></View>
               <Badge tone={r.hasAlerts ? 'warn' : 'ok'} label={r.hasAlerts ? 'Out of range' : 'Normal'} />
             </View>
             {r.values.map((v) => (

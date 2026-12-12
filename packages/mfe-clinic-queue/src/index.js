@@ -11,7 +11,7 @@ export const manifest = { id: 'clinic-queue', title: 'Queue control', icon: 'git
 const FIELDS = 'doctor{id name specialty room} avgConsultMin nowServing{number} waiting{tokenId number patientName ahead etaMinutes priority emergencyReason triageLevel triageStatus} availability{ state current{id reason note startsAt endsAt setBy setByRole} upcoming{id reason note startsAt endsAt setBy setByRole} }';
 
 export default function ClinicQueueMFE() {
-  const { user } = useSession();
+  const { user, lang } = useSession();
   const [msg, setMsg] = useState('');
   const doctors = useAsync(() => gql('{ doctors { id name } }').then((d) => d.doctors), [], 'cq-doctors');
   const ids = (doctors.data ?? []).map((d) => d.id);
@@ -75,7 +75,7 @@ export default function ClinicQueueMFE() {
                       <View style={{ marginTop: 6 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                           <Ionicons name="alert-circle" size={16} color={colors.bad} />
-                          <T k="small" style={{ fontWeight: '700' }} color={colors.bad}>{translate('en', `em_${w.emergencyReason}`)}</T>
+                          <T k="small" style={{ fontWeight: '700' }} color={colors.bad}>{translate(lang, `em_${w.emergencyReason}`)}</T>
                           <Badge tone={w.triageLevel === 1 ? 'bad' : 'warn'} label={w.triageLevel === 1 ? 'Immediate' : 'Urgent'} />
                           {w.triageStatus !== 'pending' && <Badge tone={w.triageStatus === 'confirmed' ? 'ok' : 'neutral'} label={w.triageStatus === 'confirmed' ? 'Confirmed' : 'Downgraded'} />}
                         </View>
@@ -186,6 +186,7 @@ function Availability({ q, canManage, act }) {
 
 /** Desk work, so nurses only: register a patient who arrived without using the app. */
 function WalkIn({ doctors, onDone }) {
+  const { lang } = useSession();
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [patient, setPatient] = useState(null);
@@ -236,7 +237,7 @@ function WalkIn({ doctors, onDone }) {
             </View>
             <T k="label" color={colors.muted} style={{ marginVertical: 6 }}>Emergency reason (optional)</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {EMERGENCY_REASONS.map((r) => <Chip key={r.key} label={translate('en', `em_${r.key}`)} active={emergency === r.key} onPress={() => setEmergency(emergency === r.key ? null : r.key)} />)}
+              {EMERGENCY_REASONS.map((r) => <Chip key={r.key} label={translate(lang, `em_${r.key}`)} active={emergency === r.key} onPress={() => setEmergency(emergency === r.key ? null : r.key)} />)}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Chip label={priority ? 'Priority: on' : 'Priority: off'} active={priority} onPress={() => setPriority((v) => !v)} />
