@@ -74,8 +74,9 @@ export default function PrescriptionsMFE() {
           <T color={colors.muted} style={{ marginTop: 2 }}>Get a notification at 08:00, 14:00 and 21:00 on this device.</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             <Btn icon="alarm" title={t('remind_me')} onPress={async () => {
-              const r = await scheduleMedReminders(list, { morning: t('morning'), afternoon: t('afternoon'), night: t('night') });
-              setMsg(r.supported ? t('reminders_set', { n: r.count }) : t('reminders_web'));
+              const r = await scheduleMedReminders(list, { morning: t('morning'), afternoon: t('afternoon'), night: t('night') },
+                (title, meds) => bus.emit('push', { type: 'MED_REMINDER', patientId, message: `${title}: ${meds}` }));
+              setMsg(r.supported ? t('reminders_set', { n: r.count }) : t('reminders_web', { n: r.count }));
             }} />
             <Btn kind="ghost" icon="notifications-outline" title={t('test_reminder')} onPress={async () => {
               const names = list.map((p) => p.medicine).join(', ');

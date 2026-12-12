@@ -17,10 +17,15 @@ export const haptic = (kind = 'light') => {
   run().catch(() => {});
 };
 
-/** Read text aloud (helps elderly / low-vision patients). Works on web (speechSynthesis) and native. */
+/** Read text aloud. Returns false when this device has no voice for the language (web lists its installed voices). */
 export function speak(text, lang = 'en') {
-  if (!text) return;
-  try { Speech.stop(); Speech.speak(text, { language: LANGS[lang]?.speech ?? 'en-IN', rate: 0.9 }); } catch { /* speech unavailable */ }
+  if (!text) return true;
+  const language = LANGS[lang]?.speech ?? 'en-IN';
+  if (!native && lang !== 'en' && typeof window !== 'undefined' && window.speechSynthesis) {
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length && !voices.some((v) => v.lang.toLowerCase().startsWith(lang))) return false;
+  }
+  try { Speech.stop(); Speech.speak(text, { language, rate: 0.9 }); return true; } catch { return false; }
 }
 export const stopSpeaking = () => { try { Speech.stop(); } catch { /* ignore */ } };
 
@@ -55,9 +60,31 @@ export async function notifyNow(title, body) {
 }
 
 const SLOT_TIMES = { morning: [8, 0], afternoon: [14, 0], night: [21, 0] };
-/** Schedules repeating daily local notifications per medicine slot. Native only (returns supported:false on web). */
-export async function scheduleMedReminders(prescriptions, slotLabels) {
-  if (!native) return { supported: false, count: 0 };
+const webTimers = [];
+export const clearMedReminders = () => { webTimers.splice(0).forEach(clearTimeout); };
+/** Web browsers cannot schedule notifications for later, so the reminders run while the page stays open. */
+async function scheduleWebReminders(prescriptions, slotLabels, onDue) {
+  clearMedReminders();
+  const allowed = await ensureNotifyPermission().catch(() => false);
+  let count = 0;
+  for (const [slot, [hour, minute]] of Object.entries(SLOT_TIMES)) {
+    const meds = prescriptions.filter((p) => p[slot]).map((p) => p.medicine).join(', ');
+    if (!meds) continue;
+    const arm = () => {
+      const next = new Date();
+      next.setHours(hour, minute, 0, 0);
+      if (next <= new Date()) next.setDate(next.getDate() + 1);
+      webTimers.push(setTimeout(() => { onDue?.(slotLabels[slot], meds); if (allowed) notifyNow(slotLabels[slot], meds).catch(() => {}); arm(); }, next - new Date()));
+    };
+    arm();
+    count++;
+  }
+  return { supported: false, web: true, count };
+}
+
+/** Schedules daily reminders per medicine slot: system notifications on phones, in-page timers on the web. */
+export async function scheduleMedReminders(prescriptions, slotLabels, onDue) {
+  if (!native) return scheduleWebReminders(prescriptions, slotLabels, onDue);
   if (!(await ensureNotifyPermission())) return { supported: true, count: 0, denied: true };
   await Notifications.cancelAllScheduledNotificationsAsync();
   let count = 0;

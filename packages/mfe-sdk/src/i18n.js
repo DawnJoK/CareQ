@@ -25,7 +25,7 @@ const D = {
     em_doctor_away: 'This doctor is away right now. For an emergency, go to the front desk at once or choose a doctor who is available.', upcoming_appts: 'Upcoming appointments', choose_doctor: 'Choose a doctor', reason_rounds: 'on rounds', reason_break: 'on a short break', reason_meal: 'on a meal break', reason_emergency: 'attending an emergency', reason_surgery: 'in surgery', reason_meeting: 'in a meeting', reason_other: 'briefly unavailable',
     doctor_delay: '{doctor} is {reason} until about {time}. Your wait is now about {m} min.', doctor_scheduled: '{doctor} will be {reason} from {from} to {time} today.', doctor_back: '{doctor} is back and consultations have resumed.',
     away_until: 'Back about {time} (in {m} min)', updated_by: 'Updated by {name}', upcoming_break: 'Later today: {reason}, {from} to {time}',
-    tab_record: 'My record', tab_clinic_queue: 'Queue control', tab_patients: 'Patients', hello: 'Hello, {name}', reminders_set: 'Daily reminders set ({n})', reminders_web: 'Daily reminders need the phone app (Expo Go). A test reminder works here.',
+    tab_record: 'My record', tab_clinic_queue: 'Queue control', tab_patients: 'Patients', hello: 'Hello, {name}', reminders_set: 'Daily reminders set ({n})', reminders_web: 'Reminders set for {n} times a day. In a browser they ring while this page stays open.',
   },
   ml: {
     tab_queue: 'ക്യൂ', tab_meds: 'മരുന്നുകൾ', tab_labs: 'ലാബ് റിപ്പോർട്ട്', live_queue: 'തത്സമയ ക്യൂ', now_serving: 'ഇപ്പോൾ വിളിക്കുന്നത്',
@@ -45,7 +45,7 @@ const D = {
     em_doctor_away: 'ഈ ഡോക്ടർ ഇപ്പോൾ ലഭ്യമല്ല. അടിയന്തരാവസ്ഥയിൽ ഉടൻ ഫ്രണ്ട് ഡെസ്കിൽ പോകുക അല്ലെങ്കിൽ ലഭ്യമായ ഒരു ഡോക്ടറെ തിരഞ്ഞെടുക്കുക.', upcoming_appts: 'വരാനിരിക്കുന്ന അപ്പോയിന്റ്മെന്റുകൾ', choose_doctor: 'ഡോക്ടറെ തിരഞ്ഞെടുക്കുക', reason_rounds: 'റൗണ്ട്സിലാണ്', reason_break: 'ഒരു ചെറിയ ഇടവേളയിലാണ്', reason_meal: 'ഭക്ഷണ ഇടവേളയിലാണ്', reason_emergency: 'ഒരു അടിയന്തര കേസിലാണ്', reason_surgery: 'ശസ്ത്രക്രിയയിലാണ്', reason_meeting: 'മീറ്റിംഗിലാണ്', reason_other: 'താൽക്കാലികമായി ലഭ്യമല്ല',
     doctor_delay: '{doctor} {reason}, ഏകദേശം {time} വരെ. നിങ്ങളുടെ കാത്തിരിപ്പ് ഇപ്പോൾ ഏകദേശം {m} മിനിറ്റ്.', doctor_scheduled: '{doctor} ഇന്ന് {from} മുതൽ {time} വരെ {reason}.', doctor_back: '{doctor} തിരിച്ചെത്തി, പരിശോധന പുനരാരംഭിച്ചു.',
     away_until: 'ഏകദേശം {time} ന് തിരിച്ചെത്തും ({m} മിനിറ്റിൽ)', updated_by: '{name} അപ്ഡേറ്റ് ചെയ്തു', upcoming_break: 'ഇന്ന് പിന്നീട്: {reason}, {from} മുതൽ {time} വരെ',
-    tab_record: 'എന്റെ രേഖ', tab_clinic_queue: 'Queue control', tab_patients: 'Patients', hello: 'നമസ്കാരം, {name}', reminders_set: 'ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തലുകൾ സജ്ജമാക്കി ({n})', reminders_web: 'ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തലിന് ഫോൺ ആപ്പ് വേണം. പരീക്ഷണം ഇവിടെ പ്രവർത്തിക്കും.',
+    tab_record: 'എന്റെ രേഖ', tab_clinic_queue: 'ക്യൂ നിയന്ത്രണം', tab_patients: 'രോഗികൾ', hello: 'നമസ്കാരം, {name}', reminders_set: 'ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തലുകൾ സജ്ജമാക്കി ({n})', reminders_web: 'ദിവസം {n} തവണ ഓർമ്മപ്പെടുത്തൽ സജ്ജമാക്കി. ബ്രൗസറിൽ ഈ പേജ് തുറന്നിരിക്കുമ്പോൾ മാത്രം.',
   },
   hi: {
     tab_queue: 'कतार', tab_meds: 'दवाइयाँ', tab_labs: 'लैब रिपोर्ट', live_queue: 'लाइव कतार', now_serving: 'अभी बुलाया जा रहा है',
@@ -63,7 +63,7 @@ const D = {
     em_doctor_away: 'यह डॉक्टर अभी उपलब्ध नहीं हैं। आपात स्थिति में तुरंत फ्रंट डेस्क पर जाएँ या उपलब्ध डॉक्टर चुनें।', upcoming_appts: 'आने वाले अपॉइंटमेंट', choose_doctor: 'डॉक्टर चुनें', reason_rounds: 'राउंड पर हैं', reason_break: 'थोड़े ब्रेक पर हैं', reason_meal: 'भोजन अवकाश पर हैं', reason_emergency: 'आपात मामले में हैं', reason_surgery: 'सर्जरी में हैं', reason_meeting: 'मीटिंग में हैं', reason_other: 'कुछ देर के लिए उपलब्ध नहीं हैं',
     doctor_delay: '{doctor} {reason}, लगभग {time} तक। आपकी प्रतीक्षा अब लगभग {m} मिनट है।', doctor_scheduled: '{doctor} आज {from} से {time} तक {reason}।', doctor_back: '{doctor} वापस आ गए हैं और परामर्श फिर शुरू हो गया है।',
     away_until: 'लगभग {time} तक लौटेंगे ({m} मिनट में)', updated_by: '{name} ने अपडेट किया', upcoming_break: 'आज बाद में: {reason}, {from} से {time}',
-    tab_record: 'मेरा रिकॉर्ड', tab_clinic_queue: 'Queue control', tab_patients: 'Patients', hello: 'नमस्ते, {name}', reminders_set: 'रोज़ के रिमाइंडर सेट हो गए ({n})', reminders_web: 'रोज़ के रिमाइंडर के लिए फ़ोन ऐप चाहिए। टेस्ट रिमाइंडर यहाँ चलता है।',
+    tab_record: 'मेरा रिकॉर्ड', tab_clinic_queue: 'कतार नियंत्रण', tab_patients: 'मरीज़', hello: 'नमस्ते, {name}', reminders_set: 'रोज़ के रिमाइंडर सेट हो गए ({n})', reminders_web: 'दिन में {n} बार के रिमाइंडर सेट हुए। ब्राउज़र में ये तभी बजेंगे जब यह पेज खुला हो।',
   },
 };
 
@@ -101,6 +101,8 @@ export const AVAILABILITY_REASONS = [
   { key: 'other', icon: 'time', mins: 15 },
 ];
 export const reasonIcon = (key) => (AVAILABILITY_REASONS.find((r) => r.key === key) ?? AVAILABILITY_REASONS[6]).icon;
+/** Date/time in the reader's language (English keeps the device's own format). */
+export const fmtDate = (iso, lang = 'en', opts = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(iso).toLocaleString(lang === 'en' ? undefined : `${lang}-IN`, opts);
 export const fmtTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 export const minutesFromNow = (iso) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 60000));
 

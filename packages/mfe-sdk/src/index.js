@@ -5,6 +5,7 @@ import { translate } from './i18n.js';
 
 export * from './i18n.js';
 export * from './platform.js';
+export * from './phrases.js';
 export * from './motion.js';
 
 // 'same-origin': the web server that serves the app also forwards /graphql and /ws (tools/serve-dist.mjs with API_PROXY).

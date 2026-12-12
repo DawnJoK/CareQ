@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import {
   SessionContext, bus, gql, colors, size, store, secureToken, setAuthToken, haptic, speak, stopSpeaking, describePush, detectLang,
-  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, PageTransition, SlideIn, smooth,
+  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, clearMedReminders, localize, PageTransition, SlideIn, smooth,
 } from '@careq/mfe-sdk';
 import { Avatar, Badge, shadow, PageSkeleton } from '@careq/mfe-sdk/src/ui.js';
 import { MFES, homeFor } from './mfe-registry';
@@ -40,6 +40,7 @@ export default function App() {
     await secureToken.clear();
     setAuthToken(null);
     clearAsyncCache(); // never show one person's cached data to the next person
+    clearMedReminders();
     setUser(null); setToast(null); setNotice(message);
   }, []);
 
@@ -76,8 +77,10 @@ export default function App() {
   const isStaffUser = !!user && user.role !== 'patient';
   useEffect(() => bus.on('push', (m) => {
     if (isStaffUser && m.type === 'EMERGENCY_ALERT') {
-      setToast({ text: m.message, emergency: true }); setTimeout(() => setToast(null), 15000);
-      haptic('warning'); notifyNow('CareQ emergency', m.message).catch(() => {});
+      const alert = localize(m.message, lang);
+      setToast({ text: alert, emergency: true }); setTimeout(() => setToast(null), 15000);
+      if (voice) speak(alert, lang);
+      haptic('warning'); notifyNow('CareQ', alert).catch(() => {});
       return;
     }
     if (!patientId || m.type === 'QUEUE_BOARD' || !m.message || m.patientId !== patientId) return;
@@ -104,9 +107,19 @@ export default function App() {
   const firstName = user.name.replace(/^(Dr\.|Nurse)\s+/, '').split(' ')[0];
   const nextLang = () => setLang(LANG_ORDER[(LANG_ORDER.indexOf(lang) + 1) % LANG_ORDER.length]);
   const bumpFont = () => setFontScale((f) => (f >= 1.4 ? 1 : Math.round((f + 0.2) * 10) / 10));
-  const toggleVoice = () => { stopSpeaking(); setVoice((v) => !v); haptic(); };
+  // Say so out loud (and on screen) so the button visibly does something on every screen.
+  const toggleVoice = () => {
+    stopSpeaking(); haptic();
+    const on = !voice;
+    setVoice(on);
+    const text = localize(on ? 'Voice alerts on' : 'Voice alerts off', lang);
+    const spoken = !on || speak(text, lang);
+    setToast({ text: spoken ? text : localize('No voice for this language is installed on this device, so it cannot be read aloud.', lang) });
+    setTimeout(() => setToast(null), 5000);
+  };
   const roleLabel = user.role === 'patient' ? 'Patient' : user.role === 'doctor' ? 'Doctor' : 'Nurse';
-  const subtitle = user.role === 'patient' ? t('hello', { name: firstName }) : `${roleLabel} · ${user.name}`;
+  const L = (v) => localize(v, lang);
+  const subtitle = user.role === 'patient' ? t('hello', { name: firstName }) : `${L(roleLabel)} · ${user.name}`;
 
   const body = (
     <Boundary><Suspense fallback={<View style={{ padding: 24 }}><PageSkeleton /></View>}><PageTransition id={`${active.id}-${lang}`}><Active key={`${user.id}-${lang}`} /></PageTransition></Suspense></Boundary>
@@ -130,13 +143,13 @@ export default function App() {
                 <View style={s.logoMark}><Ionicons name="heart" size={20} color="#fff" /></View>
                 <Text style={s.logoTxt}>CareQ</Text>
               </View>
-              <Text style={s.navGroup}>{user.role === 'patient' ? 'My care' : 'Clinic'}</Text>
+              <Text style={s.navGroup}>{L(user.role === 'patient' ? 'My care' : 'Clinic')}</Text>
               {nav.map((m) => {
                 const on = active.id === m.id;
                 return (
                   <Pressable key={m.id} onPress={() => setTab(m.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ hovered }) => [s.navItem, smooth, on && s.navItemOn, !on && hovered && { backgroundColor: '#F3F6FA' }]}>
                     <Ionicons name={on ? m.icon : `${m.icon}-outline`} size={20} color={on ? colors.primary : colors.muted} />
-                    <Text style={[s.navTxt, on && { color: colors.primary }]}>{t(m.tKey)}</Text>
+                    <Text style={[s.navTxt, { fontSize: size(15, fontScale) }, on && { color: colors.primary }]}>{t(m.tKey)}</Text>
                   </Pressable>
                 );
               })}
@@ -150,7 +163,7 @@ export default function App() {
                 <Avatar name={user.name.replace(/^(Dr\.|Nurse)\s+/, '')} dim={38} tone={user.role === 'patient' ? colors.primary : colors.teal} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={s.patientName} numberOfLines={1}>{user.name}</Text>
-                  <Text style={s.patientSub}>{roleLabel}</Text>
+                  <Text style={s.patientSub}>{L(roleLabel)}</Text>
                 </View>
                 <Pressable onPress={() => signOut()} accessibilityRole="button" accessibilityLabel="Sign out" style={s.signOut}>
                   <Ionicons name="log-out-outline" size={20} color={colors.muted} />
@@ -160,14 +173,14 @@ export default function App() {
             <View style={{ flex: 1 }}>
               <View style={s.topbar}>
                 <View>
-                  <Text style={s.pageTitle}>{t(active.tKey)}</Text>
-                  <Text style={s.pageSub}>{subtitle}</Text>
+                  <Text style={[s.pageTitle, { fontSize: size(24, fontScale) }]}>{t(active.tKey)}</Text>
+                  <Text style={[s.pageSub, { fontSize: size(14, fontScale) }]}>{subtitle}</Text>
                 </View>
                 <View style={s.topRight}>
                   {user.role !== 'patient' && <Badge tone="info" icon="shield-checkmark" label="Access is logged" />}
                   <View style={[s.status, { backgroundColor: online ? colors.okSoft : colors.warnSoft }]}>
                     <View style={[s.dot, { backgroundColor: online ? colors.ok : colors.warn }]} />
-                    <Text style={{ color: online ? colors.ok : colors.warn, fontWeight: '700', fontSize: 13 }}>{online ? 'Live updates on' : 'Connecting…'}</Text>
+                    <Text style={{ color: online ? colors.ok : colors.warn, fontWeight: '700', fontSize: 13 }}>{L(online ? 'Live updates on' : 'Connecting…')}</Text>
                   </View>
                 </View>
               </View>
@@ -182,10 +195,10 @@ export default function App() {
                 <Ionicons name="heart-circle" size={size(30, fontScale)} color="#fff" />
                 <Text style={[s.brand, { fontSize: size(24, fontScale) }]}>CareQ</Text>
                 <View style={[s.dot, { backgroundColor: online ? '#4ADE80' : '#FBBF24', marginLeft: 12 }]} />
-                <Text style={s.live}>{online ? 'live' : 'connecting'}</Text>
+                <Text style={s.live}>{L(online ? 'live' : 'connecting')}</Text>
               </View>
               <View style={s.row}>
-                <Pill onPress={() => signOut()} icon="log-out-outline" label={`${firstName} · sign out`} a11y="Sign out" />
+                <Pill onPress={() => signOut()} icon="log-out-outline" label={`${firstName} · ${L('sign out')}`} a11y="Sign out" />
                 <Pill onPress={bumpFont} icon="text" label="A+" a11y="Increase text size" />
                 <Pill onPress={nextLang} icon="language" label={LANGS[lang].label} a11y="Change language" />
                 <Pill onPress={toggleVoice} icon={voice ? 'volume-high' : 'volume-mute'} label={voice ? t('voice_on') : t('voice_off')} a11y="Toggle voice alerts" />
