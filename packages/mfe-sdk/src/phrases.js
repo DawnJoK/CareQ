@@ -253,7 +253,12 @@ const EXACT = new Map(PHRASES.map(([en, ml, hi]) => [en, { ml, hi }]));
 /** English screen text in the chosen language; anything unknown (names, notes, medicines) is returned unchanged. */
 export function localize(text, lang = 'en') {
   if (lang === 'en' || typeof text !== 'string' || !text) return text;
-  const [, lead, body, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+  // keep the surrounding spaces (no regular expression here: it could backtrack badly on long runs of spaces)
+  const body = text.trim();
+  if (!body) return text;
+  const at = text.indexOf(body);
+  const lead = text.slice(0, at);
+  const tail = text.slice(at + body.length);
   const hit = EXACT.get(body);
   if (hit) return lead + hit[lang] + tail;
   for (const [pattern, ml, hi] of TEMPLATES) {
