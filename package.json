@@ -15,7 +15,7 @@
     "test:services": "node --test services/common/src/auth.test.js services/core-api/src/estimate.test.js services/core-api/src/validate.test.js services/lab-service/src/ranges.test.js services/stream-processor/src/notify.test.js services/bff/src/hub.test.js",
     "stack:up": "docker compose up --build -d",
     "stack:down": "docker compose down",
-    "web:build": "npm --workspace @careq/shell exec -- expo export --platform web --output-dir ../../dist-web",
+    "web:build": "npm --workspace @careq/shell exec -- expo export --platform web --output-dir ../../dist-web --clear",
     "web:serve": "node tools/serve-dist.mjs",
     "web:prod": "npm run web:build && npm run web:serve",
     "postinstall": "patch-package",
