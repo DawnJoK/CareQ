@@ -160,6 +160,9 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
     return { token: signToken(user, { expiresInSec: TTL }), expiresAt: new Date(Date.now() + TTL * 1000).toISOString(), user: { id: user.sub, role: user.role, name: user.name, doctorId: user.doctorId ?? null, doctorIds: user.doctorIds ?? [] } };
   }
 
+  const NOT_YOURS = 'You can only manage your own queue (or a doctor you are assigned to).';
+  const owns = (u, doctorId) => { if (!manages(u, doctorId)) throw fail('FORBIDDEN', NOT_YOURS); };
+
   const resolvers = {
     Query: {
       me: (_p, _a, c) => { const u = authed(c); return { id: u.sub, role: u.role, name: u.name, doctorId: u.doctorId ?? null, doctorIds: u.doctorIds ?? [] }; },
@@ -194,7 +197,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
       takeToken: (_p, { doctorId, patientId, priority, emergencyReason }, c) => {
         const u = authed(c);
         let pid = patientId;
-        if (u.role === 'patient') { if (patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.'); pid = u.sub; } else need(c, 'doctor', 'nurse');
+        if (u.role === 'patient') { if (patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.'); pid = u.sub; } else { need(c, 'doctor', 'nurse'); owns(u, doctorId); }
         if (tokens.some((t) => t.doctorId === doctorId && t.patientId === pid && ['waiting', 'in_consult'].includes(t.status))) throw fail('BAD_REQUEST', 'already in queue');
         const em = checkEmergency(emergencyReason); if (em.error) throw fail('BAD_REQUEST', em.error);
         if (em.value && !isStaff(u)) {
@@ -214,7 +217,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         return myToken(t);
       },
       advanceQueue: (_p, { doctorId }, c) => {
-        need(c, 'doctor', 'nurse');
+        owns(need(c, 'doctor', 'nurse'), doctorId);
         if (activeBlockOf(doctorId)) throw fail('BAD_REQUEST', 'The doctor is marked unavailable. End the break first, or wait until they are back.');
         const cur = tokens.find((t) => t.doctorId === doctorId && t.status === 'in_consult');
         if (cur) { cur.status = 'done'; avg.set(doctorId, nextAverage(avg.get(doctorId), Math.max(1, (Date.now() - cur.startedAt) / 60000))); }
@@ -226,12 +229,13 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const u = need(c, 'doctor', 'nurse');
         const t = tokens.find((x) => x.id === tokenId && x.status === 'waiting' && x.emergencyReason);
         if (!t) throw fail('BAD_REQUEST', 'No waiting emergency request with that id.');
+        owns(u, t.doctorId);
         t.triageStatus = confirm ? 'confirmed' : 'downgraded'; t.priority = !!confirm;
         if (!confirm) t.triageLevel = null; // back in the regular queue: no longer ranked by severity
         log(u, confirm ? 'TRIAGE_CONFIRMED' : 'TRIAGE_DOWNGRADED', t.patientId);
         hub.dispatch(triageUpdate(t.patientId, t.triageStatus)); emitQueueEvents(t.doctorId); return true;
       },
-      markNoShow: (_p, { tokenId }, c) => { need(c, 'doctor', 'nurse'); const t = tokens.find((x) => x.id === tokenId && x.status === 'waiting'); if (!t) return false; t.status = 'no_show'; emitQueueEvents(t.doctorId); return true; },
+      markNoShow: (_p, { tokenId }, c) => { const u = need(c, 'doctor', 'nurse'); const t = tokens.find((x) => x.id === tokenId && x.status === 'waiting'); if (!t) return false; owns(u, t.doctorId); t.status = 'no_show'; emitQueueEvents(t.doctorId); return true; },
       bookAppointment: (_p, { patientId, doctorId, slotStart, reason }, c) => {
         const u = authed(c); const pid = u.role === 'patient' ? u.sub : patientId;
         if (u.role === 'patient' && patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.');

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { gql, useAsync, useSession, useT, haptic, notifyNow, scheduleMedReminders, colors } from '@careq/mfe-sdk';
+import { gql, useAsync, useSession, useT, haptic, notifyNow, scheduleMedReminders, colors, bus } from '@careq/mfe-sdk';
 import { Btn, Card, T, Badge, Page, Cols, Stat, StatRow, SectionTitle, EmptyState } from '@careq/mfe-sdk/src/ui.js';
 
 export const manifest = { id: 'prescriptions', title: 'Medicines', icon: 'medkit' };
@@ -78,8 +78,11 @@ export default function PrescriptionsMFE() {
               setMsg(r.supported ? t('reminders_set', { n: r.count }) : t('reminders_web'));
             }} />
             <Btn kind="ghost" icon="notifications-outline" title={t('test_reminder')} onPress={async () => {
-              const ok = await notifyNow(t('todays_meds'), list.map((p) => p.medicine).join(', '));
-              setMsg(ok ? 'Reminder sent' : 'Notifications are blocked for this app');
+              const names = list.map((p) => p.medicine).join(', ');
+              // always show it in the app too: the operating system may silence or hide device notifications
+              bus.emit('push', { type: 'MED_REMINDER', patientId, message: `${t('todays_meds')}: ${names}` });
+              const ok = await notifyNow(t('todays_meds'), names);
+              setMsg(ok ? 'Reminder sent. No device notification? Check Do Not Disturb and notification settings.' : 'Shown here only: notifications are blocked for this site.');
             }} />
           </View>
           {!!msg && <T k="small" color={colors.muted} style={{ marginTop: 8 }}>{msg}</T>}

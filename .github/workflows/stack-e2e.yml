@@ -37,7 +37,7 @@ jobs:
       - name: Stalled-pipeline alert fires when CDC is stopped
         run: |
           docker compose stop debezium
-          TOKEN=$(node -e "import('./services/common/src/demo-accounts.js').then(async({DEMO_STAFF})=>{const s=DEMO_STAFF.find(x=>x.code==='nurse.joy');const r=await fetch('http://localhost:4000/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'mutation(\$i:String!,\$s:String!){login(type:\"staff\",id:\$i,secret:\$s){token}}',variables:{i:s.code,s:s.password}})});console.log((await r.json()).data.login.token)})")
+          TOKEN=$(node -e "import('./services/common/src/demo-accounts.js').then(async({DEMO_STAFF})=>{const s=DEMO_STAFF.find(x=>x.code==='nurse.dev');const r=await fetch('http://localhost:4000/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'mutation(\$i:String!,\$s:String!){login(type:\"staff\",id:\$i,secret:\$s){token}}',variables:{i:s.code,s:s.password}})});console.log((await r.json()).data.login.token)})")
           echo "::add-mask::$TOKEN"
           sleep 75
           for p in 1 2 3; do curl -sf localhost:4000/graphql -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d "{\"query\":\"mutation{takeToken(doctorId:3,patientId:$p){number}}\"}" >/dev/null; sleep 20; done

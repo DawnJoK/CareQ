@@ -59,6 +59,15 @@ check('doctor adds a prescription', (await gql('mutation($p:Int!){ addPrescripti
 check('nurse cannot add a prescription', code(await gql('mutation($p:Int!){ addPrescription(patientId:$p,input:{medicine:"Nope",dosage:"1",pills:5,morning:true,afternoon:false,night:false,withFood:true}) }', { p: pat.id }, n?.token)) === 'FORBIDDEN');
 check('nurse uploads a lab result', (await gql('mutation($p:Int!){ uploadLabReport(patientId:$p,testName:"Smoke panel",values:[{name:"Hemoglobin",value:13}]){ id } }', { p: pat.id }, n?.token)).data?.uploadLabReport?.id !== undefined);
 
+// --- queue ownership: a clinician acts only on their own queue / assigned doctors ---
+const rao = (await login('staff', 'dr.rao', DEMO_STAFF.find((x) => x.code === 'dr.rao').password)).data?.login;
+const devNurse = (await login('staff', 'nurse.dev', DEMO_STAFF.find((x) => x.code === 'nurse.dev').password)).data?.login;
+check("a doctor cannot call another doctor's next patient", code(await gql('mutation{ advanceQueue(doctorId:2){ number } }', {}, rao?.token)) === 'FORBIDDEN');
+check('an unassigned nurse cannot call the next patient', code(await gql('mutation{ advanceQueue(doctorId:1){ number } }', {}, devNurse?.token)) === 'FORBIDDEN');
+check("a doctor cannot add a walk-in to another doctor's queue", code(await gql('mutation($p:Int){ takeToken(doctorId:2,patientId:$p){ number } }', { p: pat.id }, rao?.token)) === 'FORBIDDEN');
+const waiting1 = (await gql('{ queue(doctorId:1){ waiting{ tokenId } } }', {}, rao?.token)).data?.queue.waiting[0];
+check('an unassigned nurse cannot mark a no-show', code(await gql('mutation($t:Int!){ markNoShow(tokenId:$t) }', { t: waiting1?.tokenId }, devNurse?.token)) === 'FORBIDDEN');
+
 // --- transparency ---
 const log = await gql('query($p:Int!){ accessLog(patientId:$p){ actor role action } }', { p: pat.id }, p?.token);
 check('patient can see who accessed their record', Array.isArray(log.data?.accessLog) && log.data.accessLog.length > 0);

@@ -171,6 +171,7 @@ app.post('/tokens', wrap(async (req, res) => {
     if (patientId && Number(patientId) !== req.user.sub) return res.status(403).json({ error: 'forbidden' });
     patientId = req.user.sub;
   } else if (!isStaff(req.user)) return res.status(403).json({ error: 'forbidden' });
+  else if (!manages(req.user, doctorId)) return res.status(403).json({ error: 'You can only manage your own queue (or a doctor you are assigned to).' });
   if (!doctorId || !patientId) return res.status(400).json({ error: 'doctorId and patientId required' });
   const em = checkEmergency(req.body?.emergencyReason);
   if (em.error) return res.status(400).json({ error: em.error });
@@ -206,6 +207,7 @@ app.post('/tokens', wrap(async (req, res) => {
 
 app.post('/doctors/:id/next', requireRole('doctor', 'nurse'), wrap(async (req, res) => {
   const doctorId = Number(req.params.id);
+  if (!manages(req.user, doctorId)) return res.status(403).json({ error: 'You can only manage your own queue (or a doctor you are assigned to).' });
   if (await activeBlock(doctorId)) return res.status(409).json({ error: 'The doctor is marked unavailable. End the break first, or wait until they are back.' });
   const c = await pool.connect();
   try {
@@ -224,7 +226,16 @@ app.post('/doctors/:id/next', requireRole('doctor', 'nurse'), wrap(async (req, r
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }));
 
+/** Queue actions belong to that doctor and their assigned nurses, not to any clinician. */
+async function mayManageToken(req, res) {
+  const row = (await pool.query('SELECT doctor_id FROM tokens WHERE id=$1', [req.params.id])).rows[0];
+  if (!row) { res.status(404).json({ error: 'not found' }); return false; }
+  if (!manages(req.user, row.doctor_id)) { res.status(403).json({ error: 'You can only manage your own queue (or a doctor you are assigned to).' }); return false; }
+  return true;
+}
+
 app.post('/tokens/:id/no-show', requireRole('doctor', 'nurse'), wrap(async (req, res) => {
+  if (!(await mayManageToken(req, res))) return;
   const { rows, rowCount } = await pool.query(`UPDATE tokens SET status='no_show', ended_at=now() WHERE id=$1 AND status='waiting' RETURNING doctor_id`, [req.params.id]);
   if (rows[0]) await bustQueue(rows[0].doctor_id);
   res.status(rowCount ? 200 : 404).json({ ok: !!rowCount });
@@ -233,6 +244,7 @@ app.post('/tokens/:id/no-show', requireRole('doctor', 'nurse'), wrap(async (req,
 // ================= Patients (clinician search, own summary) =================
 // Staff review of an emergency request: keep the priority (confirm) or move the patient to the regular queue (downgrade).
 app.post('/tokens/:id/triage', requireRole('doctor', 'nurse'), wrap(async (req, res) => {
+  if (!(await mayManageToken(req, res))) return;
   const confirm = req.body?.confirm === true;
   const { rows } = await pool.query(
     `UPDATE tokens SET triage_status = $2, priority = $3, triage_level = CASE WHEN $3 THEN triage_level ELSE NULL END

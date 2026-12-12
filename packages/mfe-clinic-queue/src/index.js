@@ -26,7 +26,9 @@ export default function ClinicQueueMFE() {
   usePush((m) => m.type === 'QUEUE_BOARD' || m.type === 'EMERGENCY_ALERT', useCallback(() => reload(), [reload]));
   useEffect(() => { const h = setInterval(reload, 15000); return () => clearInterval(h); }, [reload]);
 
-  const qs = queues.data ?? [];
+  const manages = (id) => (user.doctorIds ?? []).includes(id);
+  // your own queue (or your assigned doctors) first; the others are view-only
+  const qs = [...(queues.data ?? [])].sort((a, b) => manages(b.doctor.id) - manages(a.doctor.id));
   const totalWaiting = qs.reduce((n, q) => n + q.waiting.length, 0);
   const inRoom = qs.filter((q) => q.nowServing).length;
   const avg = qs.length ? Math.round(qs.reduce((n, q) => n + q.avgConsultMin, 0) / qs.length) : 0;
@@ -55,8 +57,10 @@ export default function ClinicQueueMFE() {
                 </View>
                 <Badge tone={q.availability.state === 'unavailable' ? 'warn' : q.nowServing ? 'ok' : 'neutral'} label={q.availability.state === 'unavailable' ? 'Away' : q.nowServing ? `In room #${q.nowServing.number}` : 'Free'} />
               </View>
-              <Availability q={q} canManage={(user.doctorIds ?? []).includes(q.doctor.id)} act={act} />
-              <Btn icon="play" title={q.availability.state === 'unavailable' ? 'Doctor is away' : 'Call next patient'} onPress={() => act('mutation($d:Int!){advanceQueue(doctorId:$d){number}}', { d: q.doctor.id }, `Called next patient for ${q.doctor.name}.`)} disabled={q.availability.state === 'unavailable' || (!q.waiting.length && !q.nowServing)} />
+              <Availability q={q} canManage={manages(q.doctor.id)} act={act} />
+              {manages(q.doctor.id) ? (
+                <Btn icon="play" title={q.availability.state === 'unavailable' ? 'Doctor is away' : 'Call next patient'} onPress={() => act('mutation($d:Int!){advanceQueue(doctorId:$d){number}}', { d: q.doctor.id }, `Called next patient for ${q.doctor.name}.`)} disabled={q.availability.state === 'unavailable' || (!q.waiting.length && !q.nowServing)} />
+              ) : <View style={{ marginTop: 10 }}><Badge tone="neutral" icon="eye" label="View only" /></View>}
               <View style={{ marginTop: 14 }}>
                 {!q.waiting.length && <EmptyState text="No one waiting." />}
                 {q.waiting.map((w) => (
@@ -65,7 +69,7 @@ export default function ClinicQueueMFE() {
                       <Badge tone={w.emergencyReason ? 'bad' : w.priority ? 'warn' : 'info'} label={`#${w.number}`} />
                       <T style={{ flex: 1, marginLeft: 10 }} numberOfLines={1}>{w.patientName}</T>
                       <T k="small" color={colors.muted} style={{ marginRight: 8 }}>~{w.etaMinutes}m</T>
-                      <Btn compact kind="danger" title="No-show" onPress={() => act('mutation($t:Int!){markNoShow(tokenId:$t)}', { t: w.tokenId }, `Marked ${w.patientName} as no-show.`)} />
+                      {manages(q.doctor.id) && <Btn compact kind="danger" title="No-show" onPress={() => act('mutation($t:Int!){markNoShow(tokenId:$t)}', { t: w.tokenId }, `Marked ${w.patientName} as no-show.`)} />}
                     </View>
                     {!!w.emergencyReason && (
                       <View style={{ marginTop: 6 }}>
@@ -75,7 +79,7 @@ export default function ClinicQueueMFE() {
                           <Badge tone={w.triageLevel === 1 ? 'bad' : 'warn'} label={w.triageLevel === 1 ? 'Immediate' : 'Urgent'} />
                           {w.triageStatus !== 'pending' && <Badge tone={w.triageStatus === 'confirmed' ? 'ok' : 'neutral'} label={w.triageStatus === 'confirmed' ? 'Confirmed' : 'Downgraded'} />}
                         </View>
-                        {w.triageStatus === 'pending' && (
+                        {w.triageStatus === 'pending' && manages(q.doctor.id) && (
                           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                             <Btn compact kind="emergency" icon="checkmark" title="Confirm emergency" onPress={() => act('mutation($t:Int!,$c:Boolean!){reviewEmergency(tokenId:$t,confirm:$c)}', { t: w.tokenId, c: true }, `Confirmed emergency for ${w.patientName}.`)} />
                             <Btn compact kind="ghost" title="Not an emergency" onPress={() => act('mutation($t:Int!,$c:Boolean!){reviewEmergency(tokenId:$t,confirm:$c)}', { t: w.tokenId, c: false }, `${w.patientName} moved to the regular queue. They were told.`)} />
@@ -91,7 +95,7 @@ export default function ClinicQueueMFE() {
         ))}
       </View>
 
-      <WalkIn doctors={doctors.data ?? []} onDone={(m) => { setMsg(m); reload(); }} />
+      <WalkIn doctors={(doctors.data ?? []).filter((d) => manages(d.id))} onDone={(m) => { setMsg(m); reload(); }} />
     </Page>
   );
 }
@@ -185,7 +189,8 @@ function WalkIn({ doctors, onDone }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [patient, setPatient] = useState(null);
-  const [doctorId, setDoctorId] = useState(null);
+  const [chosen, setDoctorId] = useState(null);
+  const doctorId = doctors.length === 1 ? doctors[0].id : chosen; // only one queue to choose: preselect it
   const [priority, setPriority] = useState(false);
   const [emergency, setEmergency] = useState(null);
 

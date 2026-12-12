@@ -1,6 +1,7 @@
-"""Builds build.js = slide scaffolding (kept in build.old.js up to the first slide) + slides.part.js."""
-head = open('build.old.js', encoding='utf8').read().split('// 1 ─ Title')[0]
-head = head.replace("const path = require('path');", "const path = require('path');\nconst fs = require('fs');", 1)
-body = open('slides.part.js', encoding='utf8').read()
-open('build.js', 'w', encoding='utf8').write(head + body)
+"""Rebuilds build.js = its own scaffolding (everything before the slides) + slides.part.js."""
+MARKER = '// ---------- screenshots'
+head = open('build.js', encoding='utf8').read().split(MARKER)[0].rstrip() + '\n\n'
+body = open('slides.part.js', encoding='utf8').read().lstrip()
+assert body.startswith(MARKER), 'slides.part.js must start with the screenshots marker'
+open('build.js', 'w', encoding='utf8', newline='\n').write(head + body)
 print('build.js assembled')
