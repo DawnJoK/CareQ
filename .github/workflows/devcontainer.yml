@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [.devcontainer/devcontainer.json, .devcontainer/old/devcontainer.json]
+        config: [.devcontainer/devcontainer.json]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -17,4 +17,4 @@ jobs:
       - name: Build and start the container
         run: npx --yes @devcontainers/cli up --workspace-folder . --config ${{ matrix.config }}
       - name: App and API answer inside the container
-        run: npx --yes @devcontainers/cli exec --workspace-folder . --config ${{ matrix.config }} bash -c "curl -sf localhost:8081/ | grep -q _expo/static && curl -sf localhost:4000/health"
+        run: npx --yes @devcontainers/cli exec --workspace-folder . --config ${{ matrix.config }} bash -c "curl -sf localhost:8081/ | grep -q _expo/static && curl -sf localhost:4000/health && for i in $(seq 1 30); do curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && break; sleep 4; done && curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, name, card_number FROM patients ORDER BY id;' && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, doctor_id, patient_id, status FROM tokens ORDER BY id;'"

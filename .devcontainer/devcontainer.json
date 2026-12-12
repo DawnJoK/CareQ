@@ -7,9 +7,11 @@
   },
   "postCreateCommand": "npm install --no-audit --no-fund",
   "postStartCommand": "bash scripts/codespace-start.sh",
-  "forwardPorts": [8081, 3000, 9090],
+  "forwardPorts": [8081, 8085, 8086, 3000, 9090],
   "portsAttributes": {
     "8081": { "label": "CareQ app", "onAutoForward": "openBrowser" },
+    "8085": { "label": "PostgreSQL viewer", "onAutoForward": "silent" },
+    "8086": { "label": "MongoDB viewer", "onAutoForward": "silent" },
     "3000": { "label": "Grafana", "onAutoForward": "silent" },
     "9090": { "label": "Prometheus", "onAutoForward": "silent" }
   }
