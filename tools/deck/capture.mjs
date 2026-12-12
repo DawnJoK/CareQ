@@ -50,11 +50,11 @@ const click = (text) => evalJs(`(() => {
   let el = n; while (el && !(el.getAttribute && (el.getAttribute('role') || el.tabIndex === 0)) && el.parentElement) el = el.parentElement;
   (el || n).click(); return true; })()`);
 
-async function shot(name, { token, width = 1440, height = 900, before }) {
+async function shot(name, { token, width = 1440, height = 900, before, theme = 'light', lang = 'en' }) {
   await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: SITE });
   await sleep(1200);
-  await evalJs(`localStorage.clear(); ${token ? `localStorage.setItem('careq:token', ${JSON.stringify(token)});` : ''} true`);
+  await evalJs(`localStorage.clear(); localStorage.setItem('careq:theme', '${theme}'); localStorage.setItem('careq:lang', '"${lang}"'); ${token ? `localStorage.setItem('careq:token', ${JSON.stringify(token)});` : ''} true`);
   await cdp('Page.navigate', { url: SITE });
   await sleep(3200); // app boot + data + entrance animations
   if (before) { await before(); await sleep(1600); }
@@ -77,6 +77,8 @@ try {
 
   await shot('login', {});
   await shot('patient-queue', { token: sara });
+  await shot('patient-malayalam', { token: sara, lang: 'ml' });
+  await shot('patient-dark', { token: sara, theme: 'dark' });
 
   await shot('patient-medicines', { token: lakshmi, before: () => click('Medicines') });
   await shot('patient-labs', { token: lakshmi, before: () => click('Lab reports') });
@@ -108,3 +110,4 @@ try {
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* ignore */ }
 }
 console.log('done ->', OUT);
+console.log('now run: python crop.py');

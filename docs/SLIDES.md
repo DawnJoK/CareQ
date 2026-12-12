@@ -3,28 +3,30 @@
 Build this in PowerPoint/Google Slides. Each slide lists **title → content → speaker notes**. The recording must start with this deck,
 then go to the live demo (see DEMO_SCRIPT.md). Diagrams below are Mermaid — paste into https://mermaid.live and export PNG/SVG.
 
-1. **CareQ**: title. Patients skip the waiting room, clinic teams run the day, real-life interruptions handled.
-2. **The problem and the product**: crowded waiting rooms, forgetful patients, doctors who step away; two portals, one secure login.
-3. **System architecture** (diagram A below).
-4. **Patient portal**: live queue screenshot, wait estimate, read aloud, three languages.
-5. **Medicines, labs and my record**: three screenshots; who viewed my record.
-6. **Doctor and nurse portal**: queue control and patient chart screenshots.
-7. **When the doctor steps away**: availability banner screenshot, who can set it, notification flow.
-8. **Emergency booking, done safely**: emergency form and staff review screenshots, fixed medical reasons, 108 notice, abuse guard.
-9. **Front end, Req 1 and 2**: one codebase, role-based micro-frontends, motion and speed.
-10. **BFF, Req 3**: GraphQL + WebSocket, token forwarding, defence in depth.
-11. **Data and caching, Req 4 and 5**: Postgres, MongoDB, Redis responsibilities.
-12. **Event streaming and CDC, Req 6**: queue, availability and emergency flows.
-13. **Secure sign-in and role-based access**: role matrix, scrypt, tokens, lockout, audit log.
-14. **Automated review and security scans, Req 7**.
-15. **Observability and alerting, Req 8**.
-16. **Deployment and auto-scaling, Req 9** (diagram B).
-17. **Multi-region high availability, Req 9** (diagram C).
-18. **Legacy hospital integration, Req 10** (diagram D).
-19. **Speed, quality and scaling targets**: measured first paint and test counts; peak-load figures are targets until k6 is run.
-20. **What comes next**.
+1. **CareQ (title)**
+2. **The problem and the product**
+3. **System architecture**
+4. **Patient portal**
+5. **Medicines, labs and my record**
+6. **Built for every patient (languages, voice, dark mode)**
+7. **Doctor and nurse portal**
+8. **When the doctor steps away**
+9. **Emergency booking, done safely**
+10. **One codebase, role-based micro-frontends (Req 1, 2)**
+11. **Backend for Frontend (Req 3)**
+12. **Polyglot data and caching (Req 4, 5)**
+13. **Real data in real databases (Req 5)**
+14. **Event streaming and CDC (Req 6)**
+15. **Secure sign-in and role-based access**
+16. **Automated review and security scans (Req 7)**
+17. **Observability and alerting (Req 8)**
+18. **Deployment and auto-scaling (Req 9)**
+19. **Multi-region high availability (Req 9)**
+20. **Legacy hospital integration (Req 10)**
+21. **Speed, quality and scaling targets**
+22. **What comes next**
 
-The deck is generated: `cd tools/deck && npm install && node capture.mjs && python assemble.py && npm run build`
+The deck is generated: `cd tools/deck && npm install && node capture.mjs && python crop.py && python assemble.py && npm run build`
 (capture.mjs needs the backend on :4000, the site on :8081 and Chrome; it refreshes the screenshots in `tools/deck/shots/`).
 
 ---

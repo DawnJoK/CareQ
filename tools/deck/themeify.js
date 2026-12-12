@@ -6,10 +6,10 @@ const fs = require('fs');
 const T = (v, mod) => `<a:schemeClr val="${v}">${mod ?? ''}</a:schemeClr>`;
 const tint = (v, pct) => T(v, `<a:lumMod val="${100000 - pct * 1000}"/><a:lumOff val="${pct * 1000}"/>`);
 const MAP = {
-  '0B2239': T('tx1'), 'FFFFFF': T('bg1'), 'F4F8FB': T('bg2'),
-  '0A6EBD': T('accent1'), '0E9F8E': T('accent2'), 'E5533D': T('accent3'), '4A5F73': T('accent6'),
-  'E6F1FA': tint('accent1', 90), 'C9D8E5': tint('accent1', 80), 'FDECE9': tint('accent3', 90),
-  '9FE3D6': tint('accent2', 60), 'CADCFC': tint('accent1', 80), '8FB4D9': tint('accent1', 60),
+  '3D1A2B': T('tx1'), 'FFFFFF': T('bg1'), 'FFF4F8': T('bg2'),
+  'C2256B': T('accent1'), 'A8458F': T('accent2'), 'E5533D': T('accent3'), '7A5A68': T('accent6'),
+  'FCE4EE': tint('accent1', 90), 'F3D9E4': tint('accent1', 80), 'FDECE9': tint('accent3', 90),
+  'F5C6E8': tint('accent2', 60), 'F8CEE0': tint('accent1', 80), 'E9A8C4': tint('accent1', 60),
 };
 
 async function themeify(file) {

@@ -18,8 +18,8 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   n++;
   const s = pres.addSlide({ masterName: 'DARK' });
   s.addText('CareQ', { placeholder: 'title' });
-  s.addText('Patients skip the waiting room. Clinic teams run the day. Real-life interruptions handled.', { x: 0.7, y: 2.7, w: 7.4, h: 0.9, fontSize: 20, color: 'CADCFC', margin: 0, isTextBox: true });
-  s.addText('Agentic AI & Skills Hackathon  ·  Project Brief #13  ·  Clinic Appointment Queue, Lab Report & Medicine Reminder App', { x: 0.7, y: 4.5, w: 8.6, h: 0.5, fontSize: 13, color: '8FB4D9', margin: 0, isTextBox: true });
+  s.addText('Patients skip the waiting room. Clinic teams run the day. Real-life interruptions handled.', { x: 0.7, y: 2.7, w: 7.4, h: 0.9, fontSize: 20, color: 'F8CEE0', margin: 0, isTextBox: true });
+  s.addText('Agentic AI & Skills Hackathon  ·  Project Brief #13  ·  Clinic Appointment Queue, Lab Report & Medicine Reminder App', { x: 0.7, y: 4.5, w: 8.6, h: 0.5, fontSize: 13, color: 'E9A8C4', margin: 0, isTextBox: true });
   s.addShape(S.ellipse, { x: 8.0, y: 0.5, w: 1.5, h: 1.5, fill: { color: BLUE }, line: { color: BLUE } });
   s.addText('Q', { x: 8.0, y: 0.5, w: 1.5, h: 1.5, align: 'center', valign: 'middle', fontSize: 64, bold: true, color: WHITE, fontFace: 'Cambria', margin: 0, isTextBox: true });
   s.addNotes('Hi, I am presenting CareQ, a solo build for Project 13. It is two portals behind one secure login: one for patients and one for doctors and nurses. In the next few minutes I will show the product, then the architecture and design decisions behind each of the ten requirements, and then a live demo with the voice-over explaining what happens behind the scenes.');
@@ -81,14 +81,24 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   bullets(s, ['Reminders at 08:00, 14:00 and 21:00 on the phone app', 'Out-of-range results offer one-tap follow-up booking', 'Patients can see every clinician who opened their record'], 0.5, 3.85, 9, 1.3, 14);
 }
 
+// 5b ─ Accessible by design
+{
+  const s = content('Built for every patient', null, 'Older patients and people who read Malayalam or Hindi are the ones most likely to be stuck in a waiting room. Text can be enlarged, the screen can be read aloud, and patient and staff screens are available in English, Malayalam and Hindi. There is a light and a dark mode. Malayalam speech needs a browser that has a Malayalam voice, such as Microsoft Edge; the app says so when it cannot speak. The translations are machine-assisted and still need a native speaker to check them.');
+  shot(s, 'patient-malayalam.png', 0.5, 1.2, { w: 4.45 });
+  shot(s, 'patient-dark.png', 5.05, 1.2, { w: 4.45 });
+  caption(s, 'The same screen in Malayalam', 0.5, 4.05, 4.45);
+  caption(s, 'Dark mode', 5.05, 4.05, 4.45);
+  bullets(s, ['Text size, read aloud and voice alerts', 'English, Malayalam and Hindi (translations to be reviewed by native speakers)', 'Light and dark mode; Malayalam voice needs a browser that has one, e.g. Edge'], 0.5, 4.4, 9, 0.9, 12);
+}
+
 // 6 ─ Clinic portal
 {
-  const s = content('Doctor and nurse portal', null, 'Clinic staff sign in with a staff ID and password. Queue control shows every doctor live, with call-next and no-show, and nurses register walk-ins. Patient charts let nurses record vitals and enter lab results, and doctors also write notes and prescribe. Everything a clinician reads or writes is logged.');
+  const s = content('Doctor and nurse portal', null, 'Clinic staff sign in with a staff ID and password. Queue control shows every doctor live. A doctor acts only on their own queue and a nurse only on the doctors they are assigned to; other queues are view only. Nurses also register walk-ins. Patient charts let nurses record vitals and enter lab results, and doctors also write notes and prescribe. Everything a clinician reads or writes is logged.');
   shot(s, 'crops/staffq.png', 0.5, 1.2, { w: 4.45 });
   shot(s, 'crops/chart.png', 5.15, 1.2, { w: 4.35 });
   caption(s, 'Queue control: live queues, doctor status, emergencies', 0.5, 4.85, 4.45);
   caption(s, 'Patient chart: vitals, notes, prescriptions, labs', 5.15, 4.3, 4.35);
-  bullets(s, ['Role-limited actions, all audit-logged'], 5.15, 4.7, 4.3, 0.4, 13);
+  bullets(s, ['Own queue or assigned doctors only; all audit-logged'], 5.15, 4.7, 4.3, 0.4, 13);
 }
 
 // 7 ─ Doctor availability
@@ -106,16 +116,16 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 
 // 8 ─ Emergency booking
 {
-  const s = content('Emergency booking, done safely', null, 'A patient can mark a visit as an emergency, but only by choosing one of ten recognised red-flag reasons, ticking a confirmation, and after a clear notice to call 108 if life is in danger. Immediate cases are ranked ahead of urgent ones. Clinic staff get an instant alert and can confirm the emergency or move the patient back to the regular queue. Patients are limited to two emergency requests a day, and other patients only ever see the word priority, never the reason.');
+  const s = content('Emergency booking, done safely', null, 'A patient can mark a visit as an emergency, but only by choosing one of ten recognised red-flag reasons, ticking a confirmation, and after a clear notice to call 108 if life is in danger. Immediate cases are ranked ahead of urgent ones. The doctor concerned and their assigned nurses get an instant alert and can confirm the emergency or move the patient back to the regular queue. Patients are limited to two emergency requests a day, and other patients only ever see the word priority, never the reason.');
   shot(s, 'crops/emerg.png', 0.5, 1.15, { h: 3.95 });
   shot(s, 'crops/staffem.png', 2.6, 1.15, { h: 3.95 });
   s.addText('Fixed medical reasons, no free text', { x: 5.1, y: 1.2, w: 4.4, h: 0.35, fontSize: 15, bold: true, color: BLUE, margin: 0, isTextBox: true });
-  bullets(s, ['Immediate: chest pain, breathing, stroke, collapse, heavy bleeding, severe allergy', 'Urgent: infant fever, serious injury, pregnancy emergency, blood-sugar crisis', '"Call 108" notice and a confirmation tick', 'Staff alerted live: Confirm, or Not an emergency', 'Max 2 per patient per day; every decision logged', 'Others see "priority", never the reason'], 5.1, 1.65, 4.4, 3.5, 13);
+  bullets(s, ['Immediate: chest pain, breathing, stroke, collapse, heavy bleeding, severe allergy', 'Urgent: infant fever, serious injury, pregnancy emergency, blood-sugar crisis', '"Call 108" notice and a confirmation tick', 'That doctor\'s team alerted live: confirm or downgrade', 'Max 2 per patient per day; every decision logged', 'Others see "priority", never the reason'], 5.1, 1.65, 4.4, 3.5, 13);
 }
 
 // 9 ─ Front end
 {
-  const s = content('One codebase, role-based micro-frontends', 'Req 1 · 2', 'The shell is an Expo React Native app using react-native-web, so web, iOS and Android come from one codebase. After login it shows only the micro-frontends for the user role. Each section is its own package and talks to the others only through a small SDK, so it can be owned and built separately. Motion is GPU-friendly and respects reduced-motion settings, screens use skeletons and a stale-while-revalidate cache, and the production build paints in under 200 milliseconds on localhost.');
+  const s = content('One codebase, role-based micro-frontends', 'Req 1 · 2', 'The shell is an Expo React Native app using react-native-web, so web, iOS and Android come from one codebase. After login it shows only the micro-frontends for the user role. Each section is its own package and talks to the others only through a small SDK, so it can be owned and built separately. Screen transitions are GPU-friendly and respect reduced-motion settings, screens use skeletons and a stale-while-revalidate cache, and the production build paints in about 130 milliseconds on localhost.');
   box(s, 0.5, 1.25, 4.6, 0.7, 'Shell (Expo): login, role-based navigation, toasts', { fill: BLUE, color: WHITE, bold: true, size: 13 });
   [['Queue', 'patient'], ['Medicines', 'patient'], ['Labs', 'patient'], ['Records', 'both'], ['Clinic queue', 'staff']].forEach(([a, b], i) => {
     const x = 0.5 + (i % 3) * 1.55; const y = 2.3 + Math.floor(i / 3) * 0.95;
@@ -123,12 +133,12 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   });
   arrow(s, 2.8, 1.95, 2.8, 2.3);
   box(s, 0.5, 4.3, 4.6, 0.65, 'mfe-sdk: GraphQL client · auth · WebSocket push · motion · UI kit', { fill: BG, line: LINE, size: 12 });
-  bullets(s, ['React Native + react-native-web: web, iOS, Android from one codebase', 'Role-based registry: patient and clinician see different MFEs', 'MFEs share only the SDK; no MFE imports another', 'Smooth transitions, skeleton loading, instant revisits', 'Accessibility: text size, read aloud, EN / ML / HI, reduced motion'], 5.4, 1.3, 4.2, 3.7, 13);
+  bullets(s, ['React Native + react-native-web: web, iOS, Android from one codebase', 'Role-based registry: patient and clinician see different MFEs', 'MFEs share only the SDK; no MFE imports another', 'Smooth transitions, skeleton loading, instant revisits', 'Accessibility: text size, read aloud, EN / ML / HI, dark mode'], 5.4, 1.3, 4.2, 3.7, 13);
 }
 
 // 10 ─ BFF
 {
-  const s = content('Backend for Frontend: GraphQL + push', 'Req 3', 'The BFF aggregates core-api and lab-service behind one GraphQL schema so each screen needs one round trip. It forwards the caller signed token so each service enforces permissions itself. A WebSocket channel carries real-time notifications and takes the identity from the verified token, so a patient can never subscribe to someone else alerts. Emergency alerts go to clinic staff sockets only.');
+  const s = content('Backend for Frontend: GraphQL + push', 'Req 3', 'The BFF aggregates core-api and lab-service behind one GraphQL schema so each screen needs one round trip. It forwards the caller signed token so each service enforces permissions itself. A WebSocket channel carries real-time notifications and takes the identity from the verified token, so a patient can never subscribe to someone else alerts. Emergency alerts go only to the doctor concerned and their assigned nurses.');
   s.addShape(S.roundRect, { x: 0.5, y: 1.25, w: 5.0, h: 3.5, fill: { color: NAVY }, line: { color: NAVY }, rectRadius: 0.08 });
   s.addText([
     { text: 'mutation {', options: { breakLine: true } },
@@ -139,7 +149,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
     { text: '    emergencyReason: "chest_pain") {', options: { breakLine: true } },
     { text: '    number triageStatus }', options: { breakLine: true } },
     { text: '}' },
-  ], { x: 0.7, y: 1.4, w: 4.6, h: 3.2, fontFace: 'Courier New', fontSize: 14, color: '9FE3D6', valign: 'top', margin: 0, isTextBox: true });
+  ], { x: 0.7, y: 1.4, w: 4.6, h: 3.2, fontFace: 'Courier New', fontSize: 14, color: 'F5C6E8', valign: 'top', margin: 0, isTextBox: true });
   bullets(s, ['One round trip per screen', 'Login mutation issues a signed token; forwarded to services', 'Each service re-checks role and ownership (defence in depth)', 'WebSocket identity comes from the token, never the client', 'Helmet, rate limits (stricter on login), PHI-safe logs'], 5.8, 1.3, 3.8, 3.5, 13);
 }
 
@@ -160,6 +170,19 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   });
 }
 
+// 11b ─ Real databases, real rows
+{
+  const s = content('Real data in real databases', 'Req 5', 'The full stack runs with real PostgreSQL and MongoDB, both in GitHub Actions on every push and in a GitHub Codespace for the demo. These rows are what PostgreSQL returned in the automated run that builds the Codespace. In the Codespace I open the database viewer, book a token in the app, refresh the table and show the new row. The public demo link is different: it runs in the browser with no database.');
+  const cell = (r, i, widths) => r.map((c, j) => ({ text: c, options: { bold: i === 0, color: i === 0 ? WHITE : NAVY, fill: { color: i === 0 ? NAVY : i % 2 ? WHITE : BG }, fontSize: 11, align: j === 0 ? 'center' : 'left' } }));
+  label(s, 'SELECT id, name, card_number FROM patients', 0.5, 1.2, 4.4, BLUE, 12);
+  const patients = [['id', 'name', 'card_number'], ['1', 'Lakshmi Devi', 'CQ-1001'], ['2', 'Ramesh Kumar', 'CQ-1002'], ['3', 'Sara Thomas', 'CQ-1003'], ['4', 'Arjun Menon', 'CQ-1004'], ['5', 'Fatima Beevi', 'CQ-1005']];
+  s.addTable(patients.map((r, i) => cell(r, i)), { x: 0.5, y: 1.55, w: 4.2, colW: [0.6, 2.2, 1.4], rowH: 0.3, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
+  label(s, 'SELECT id, doctor_id, patient_id, status FROM tokens', 5.1, 1.2, 4.4, BLUE, 12);
+  const tokens = [['id', 'doctor_id', 'patient_id', 'status'], ['1', '1', '2', 'in_consult'], ['2', '1', '3', 'waiting'], ['3', '1', '4', 'waiting'], ['4', '1', '5', 'waiting'], ['5', '2', '5', 'in_consult']];
+  s.addTable(tokens.map((r, i) => cell(r, i)), { x: 5.1, y: 1.55, w: 4.4, colW: [0.6, 1.1, 1.1, 1.6], rowH: 0.3, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
+  bullets(s, ['Codespaces: one click starts every database, service and the app', 'Database viewers on private ports: PostgreSQL (8085), MongoDB (8086)', 'The public demo link runs entirely in the browser and uses no database'], 0.5, 3.95, 9, 1.2, 14);
+}
+
 // 12 ─ Streaming + CDC
 {
   const s = content('Event streaming and CDC', 'Req 6', 'A staff action writes only to Postgres. Debezium captures the change from the write-ahead log and publishes it to Kafka. The stream processor invalidates the cache, updates the average consult time, and publishes notifications. We capture two tables: the queue tokens and the doctor availability. The same path carries doctor-delay messages and emergency alerts. Breaks that start or expire on their own cause no write, so a timer polls for those.');
@@ -170,7 +193,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
     box(s, x, 1.4, w, 1.0, t, { fill: i === 3 ? NAVY : i === 5 ? TEAL : SOFT, color: i === 3 || i === 5 ? WHITE : NAVY, size: 12, bold: i % 2 === 0 });
     if (i < steps.length - 1) arrow(s, x + w, 1.9, x + w + gap, 1.9);
   });
-  bullets(s, ['Postgres is the single source of truth; events are derived, never dual-written', 'Queue changes: "3 patients ahead of you", your turn', 'Doctor away or back: reason, return time, new wait for every waiting patient', 'Emergency booked: alert to clinic staff only; outcome back to the patient', 'Idempotent consumers; a 20-second poll catches breaks that start or expire by themselves'], 0.5, 2.8, 9, 2.3, 14);
+  bullets(s, ['Postgres is the single source of truth; events are derived, never dual-written', 'Queue changes: "3 patients ahead of you", your turn', 'Doctor away or back: reason, return time, new wait for every waiting patient', 'Emergency booked: alert to that doctor\'s team only; outcome back to the patient', 'Idempotent consumers; a 20-second poll catches breaks that start or expire by themselves'], 0.5, 2.8, 9, 2.3, 14);
 }
 
 // 13 ─ Security & roles
@@ -179,20 +202,20 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   const Y = '✓';
   const rows = [['Action', 'Patient', 'Nurse', 'Doctor'], ['Own queue, medicines, labs, record', Y, '', ''], ['Join queue / emergency booking', Y, '', ''], ['Call next, no-show', '', 'assigned doctors', 'own queue'], ['Register walk-ins', '', 'assigned doctors', ''], ['Open any patient chart', '', Y, Y], ['Vitals and lab entry', '', Y, Y], ['Notes and prescriptions', '', '', Y], ['Doctor away / back', '', 'assigned doctors', 'self'], ['Who viewed my record', Y, '', Y]];
   s.addTable(rows.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, color: i === 0 ? WHITE : NAVY, fill: { color: i === 0 ? NAVY : i % 2 ? WHITE : BG }, fontSize: 11, align: j === 0 ? 'left' : 'center' } }))),
-    { x: 0.5, y: 1.25, w: 5.6, colW: [2.6, 0.8, 1.2, 1.0], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 6, 0, 6], valign: 'middle' });
+    { x: 0.5, y: 1.25, w: 5.6, colW: [2.6, 0.8, 1.2, 1.0], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
   bullets(s, ['Patient: card number + PIN; staff: ID + password', 'scrypt hashes, signed expiring tokens, lockout after 5 tries', 'Every service re-checks role and ownership', 'Audit log of every clinician read and write', 'Other patients shown as "Sara T."'], 6.4, 1.3, 3.2, 3.6, 13);
 }
 
 // 14 ─ Code review & security scans
 {
-  const s = content('Automated review and security scans', 'Req 7', 'Every pull request runs ESLint with security rules, unit tests, CodeQL, Semgrep, Gitleaks, Trivy for dependencies and infrastructure misconfiguration, dependency review, and an AI review comment. Dependabot keeps dependencies current. There is also an end-to-end smoke test that checks the login, role and availability rules against a running backend.');
-  const stages = ['Pull request', 'ESLint +\nsecurity rules', 'Unit tests', 'CodeQL\nSemgrep', 'Gitleaks\nTrivy', 'AI review\ncomment', 'Merge'];
+  const s = content('Automated review and security scans', 'Req 7', 'Every pull request runs ESLint with security rules, unit tests, CodeQL, Semgrep, Gitleaks, Trivy for dependencies and infrastructure misconfiguration, and dependency review. An AI review comment is wired in and runs once an API key is configured. Dependabot keeps dependencies current. On every push to main the full stack is started with real databases and 68 sign-in, permission, availability, emergency and notification checks are run against it. A separate script clicks every button in a browser, 71 checks.');
+  const stages = ['Pull request', 'ESLint +\nsecurity rules', 'Unit tests', 'CodeQL\nSemgrep', 'Gitleaks\nTrivy', 'AI review\n(needs key)', 'Merge'];
   stages.forEach((t, i) => {
     const x = 0.5 + i * 1.3;
     s.addShape(S.chevron, { x, y: 1.35, w: 1.35, h: 0.95, fill: { color: i === 0 || i === 6 ? NAVY : i % 2 ? BLUE : TEAL }, line: { color: WHITE } });
-    s.addText(t, { x: x + 0.2, y: 1.35, w: 0.95, h: 0.95, align: 'center', valign: 'middle', fontSize: 10, bold: true, color: WHITE, margin: 0, isTextBox: true });
+    s.addText(t, { x: x + 0.34, y: 1.35, w: 0.86, h: 0.95, align: 'center', valign: 'middle', fontSize: 9, bold: true, color: WHITE, margin: 0, isTextBox: true });
   });
-  [['Code quality', 'ESLint, 38 unit tests, AI PR review'], ['Vulnerabilities', 'CodeQL, Semgrep, Trivy, Dependabot'], ['Secrets', 'Gitleaks + Trivy secret scan'], ['Behaviour', '61-check end-to-end smoke test: roles, lockout, alerts']].forEach(([h, d], i) => {
+  [['Code quality', 'ESLint, 38 unit tests, pull request checks'], ['Vulnerabilities', 'CodeQL, Semgrep, Trivy, Dependabot'], ['Secrets', 'Gitleaks + Trivy secret scan'], ['Behaviour', '68 checks on the real stack; 71 button checks in a browser']].forEach(([h, d], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 2.8 + Math.floor(i / 2) * 1.15;
     box(s, x, y, 4.4, 0.95, '', { fill: BG, line: LINE });
     s.addText([{ text: h, options: { bold: true, fontSize: 15, color: BLUE, breakLine: true } }, { text: d, options: { fontSize: 13, color: NAVY } }], { x: x + 0.2, y, w: 4.0, h: 0.95, valign: 'middle', margin: 0, isTextBox: true });
@@ -201,7 +224,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 
 // 15 ─ Observability
 {
-  const s = content('Observability and alerting', 'Req 8', 'Logs are structured JSON with patient identity redacted and flow through Promtail into Loki. Prometheus scrapes metrics from every service, including login attempts and denied requests. Grafana shows traffic, latency, cache hit ratio, CDC throughput and consumer lag. Alertmanager notifies a webhook. In the demo I stop Debezium and show the CDC stalled alert fire.');
+  const s = content('Observability and alerting', 'Req 8', 'Logs are structured JSON with patient identity redacted and flow through Promtail into Loki. Prometheus scrapes metrics from every service, including login attempts and denied requests. Grafana shows traffic, latency, cache hit ratio, CDC throughput and consumer lag. Alertmanager notifies a webhook. The automated run stops Debezium and checks that the CDC stalled alert fires.');
   [['Logs', 'JSON → Promtail → Loki', BLUE], ['Metrics', 'Prometheus: RED, cache, CDC lag, auth', TEAL], ['Dashboards', 'Grafana: Clinic Operations', NAVY], ['Alerts', 'Alertmanager → webhook', CORAL]].forEach(([h, d, c], i) => {
     const x = 0.5 + i * 2.3;
     box(s, x, 1.3, 2.1, 1.1, '', { fill: c, line: c });
@@ -261,17 +284,17 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   arrow(s, 3.4, 2.1, 3.8, 2.1); arrow(s, 6.0, 2.1, 6.4, 2.1);
   const rows = [['Data', 'Direction', 'HL7 message'], ['Appointments', 'CareQ → HMS', 'SIU^S12'], ['Arrival / registration', 'HMS → CareQ', 'ADT^A04'], ['Lab results', 'LIS → CareQ', 'ORU^R01 → Report Ready']];
   s.addTable(rows.map((r, i) => r.map((c) => ({ text: c, options: { bold: i === 0, color: i === 0 ? WHITE : NAVY, fill: { color: i === 0 ? NAVY : i % 2 ? WHITE : BG }, fontSize: 12 } }))),
-    { x: 0.4, y: 3.35, w: 5.6, colW: [1.9, 1.5, 2.2], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 6, 0, 6], valign: 'middle' });
+    { x: 0.4, y: 3.35, w: 5.6, colW: [1.9, 1.5, 2.2], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
   bullets(s, ['Idempotency via HL7 control ID', 'Strangler pattern: legacy stays system of record', 'Kill switch to manual desk workflow'], 6.3, 3.35, 3.3, 1.7, 13);
 }
 
 // 19 ─ Performance & quality
 {
-  const s = content('Speed, quality and scaling targets', null, 'These first four numbers are measured. The site is served from a minified, brotli-compressed production build and first paint on localhost is under 200 milliseconds. There are 38 unit tests and a 61-check end-to-end test that exercises login, roles, availability, emergency triage and live notifications. The lower section lists the design targets for peak load: a k6 script is included and I will replace these with measured results.');
-  [['~180 ms', 'first paint (production build, localhost)'], ['~300 KB', 'JavaScript over the wire (brotli)'], ['38 + 61', 'unit tests + end-to-end checks passing'], ['10', 'requirements: 8 built, 2 designed']].forEach(([big, small], i) => {
+  const s = content('Speed, quality and scaling targets', null, 'These first four numbers are measured. The site is served from a minified, brotli-compressed production build and first paint on localhost is about 130 milliseconds. There are 38 unit tests, 68 end-to-end rule checks and 71 button checks, all passing. The lower section lists the design targets for peak load: a k6 script is included and I will replace these with measured results.');
+  [['~130 ms', 'first paint (production build, localhost)'], ['~300 KB', 'JavaScript over the wire (brotli), fonts and images extra'], ['38+68+71', 'unit tests, rule checks and button checks'], ['10', 'requirements: 8 built, 2 designed']].forEach(([big, small], i) => {
     const x = 0.5 + i * 2.3;
     s.addShape(S.roundRect, { x, y: 1.25, w: 2.1, h: 1.7, fill: { color: BG }, line: { color: LINE }, rectRadius: 0.08 });
-    s.addText(big, { x, y: 1.35, w: 2.1, h: 0.8, align: 'center', valign: 'middle', fontSize: 32, bold: true, color: BLUE, fontFace: 'Cambria', margin: 0, isTextBox: true });
+    s.addText(big, { x, y: 1.35, w: 2.1, h: 0.8, align: 'center', valign: 'middle', fontSize: big.length > 6 ? 24 : 32, bold: true, color: BLUE, fontFace: 'Cambria', margin: 0, isTextBox: true });
     s.addText(small, { x: x + 0.1, y: 2.15, w: 1.9, h: 0.7, align: 'center', valign: 'top', fontSize: 12, color: MUTED, margin: 0, isTextBox: true });
   });
   label(s, 'Measured on the running app. The peak-load figures below are design targets until the k6 test is run.', 0.5, 3.1, 9, MUTED, 11);
@@ -288,10 +311,12 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   s.addText([
     { text: 'Second factor (SMS / TOTP), refresh tokens, per-field encryption', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'FHIR facade on top of the HL7 integration', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
+    { text: 'Let patients cancel a token or booking; confirm or undo a no-show', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'Appointment slots, billing, SMS and voice reminders', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'Agentic features: queue concierge, auto-rebooking when a doctor runs late', options: { bullet: true } },
-  ], { x: 0.7, y: 2.75, w: 8.6, h: 1.8, fontSize: 17, color: 'CADCFC', valign: 'top', margin: 0, isTextBox: true });
-  s.addText('Thank you. Live demo next.', { x: 0.7, y: 4.7, w: 8.6, h: 0.45, fontSize: 18, bold: true, color: WHITE, margin: 0, isTextBox: true });
+  ], { x: 0.7, y: 2.65, w: 8.6, h: 1.75, fontSize: 15, color: 'F8CEE0', valign: 'top', margin: 0, isTextBox: true });
+  s.addText('github.com/DawnJoK/CareQ  ·  dawnjok.github.io/CareQ', { x: 0.7, y: 4.5, w: 8.6, h: 0.35, fontSize: 13, color: 'E9A8C4', margin: 0, isTextBox: true });
+  s.addText('Thank you. Live demo next.', { x: 0.7, y: 4.95, w: 8.6, h: 0.45, fontSize: 18, bold: true, color: WHITE, margin: 0, isTextBox: true });
 }
 
 const out = path.resolve(__dirname, '../../docs/CareQ-Hackathon-Deck.pptx');
