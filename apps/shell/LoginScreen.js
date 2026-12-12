@@ -59,7 +59,7 @@ export default function LoginScreen({ onLogin, notice }) {
             options={[['patient', 'Patient', 'person'], ['staff', 'Doctor / Nurse', 'medkit']]} />
 
           {patient && (
-            <LinearGradient colors={['#0A6EBD', '#0E9F8E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.healthCard}>
+            <LinearGradient colors={['#C2256B', '#A8458F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.healthCard}>
               <Ionicons name="pulse" size={64} color="rgba(255,255,255,0.22)" style={s.hcMotif} />
               <Text style={s.hcLabel}>CareQ patient card</Text>
               <Text style={s.hcNum}>{id ? id.toUpperCase() : 'CQ-••••'}</Text>
@@ -104,9 +104,9 @@ const s = StyleSheet.create({
   sub: { fontSize: 15, color: colors.muted, marginTop: 4, marginBottom: 18 },
   healthCard: { borderRadius: radius.md, padding: 16, marginBottom: 16, overflow: 'hidden' },
   hcMotif: { position: 'absolute', right: 12, top: 14 },
-  hcLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#E3F6F4', textTransform: 'uppercase' },
+  hcLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#FFE4F0', textTransform: 'uppercase' },
   hcNum: { fontSize: 24, fontWeight: '800', color: '#fff', marginTop: 4, ...Platform.select({ web: { fontVariant: ['tabular-nums'] }, default: {} }) },
-  hcHint: { fontSize: 12, color: '#E3F6F4', marginTop: 4 },
+  hcHint: { fontSize: 12, color: '#FFE4F0', marginTop: 4 },
   msg: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 10, marginTop: 4 },
   msgBad: { backgroundColor: colors.badSoft }, msgInfo: { backgroundColor: colors.soft },
   msgTxt: { marginLeft: 8, flex: 1, fontSize: 14, fontWeight: '600' },

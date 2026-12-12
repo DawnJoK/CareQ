@@ -41,7 +41,7 @@ window.U = {
   async label(name) { const e = document.querySelector('[aria-label="' + name + '"]'); if (!e) return false; e.click(); await this.wait(800); return true; },
   async fill(label, value) { const i = document.querySelector('input[aria-label="' + label + '"],textarea[aria-label="' + label + '"]'); if (!i) return false; Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), 'value').set.call(i, value); i.dispatchEvent(new Event('input', { bubbles: true })); await this.wait(350); return true; },
   has: (s) => document.body.innerText.toLowerCase().includes(s.toLowerCase()),
-  active(text, nth = 0) { const n = this.leaves(text)[nth]; return !!n && getComputedStyle(this.control(n)).backgroundColor === 'rgb(10, 110, 189)'; },
+  active(text, nth = 0) { const n = this.leaves(text)[nth]; return !!n && getComputedStyle(this.control(n)).backgroundColor === 'rgb(194, 37, 107)'; },
   fontOf(text) { const n = this.leaves(text)[0]; return n ? parseFloat(getComputedStyle(n).fontSize) : 0; },
   english() { return [...new Set([...document.querySelectorAll('div,span')].filter((e) => e.children.length === 0).map((e) => e.textContent.trim()).filter((t) => /[A-Za-z]{3}/.test(t)))]; },
 };`;

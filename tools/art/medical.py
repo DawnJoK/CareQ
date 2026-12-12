@@ -10,10 +10,10 @@ from PIL import Image, ImageDraw
 SS = 2  # supersampling for smooth edges
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'apps', 'shell', 'assets')
 DARK = False
-BLUE, TEAL, NAVY = (10, 110, 189), (14, 159, 142), (20, 60, 100)
+BLUE, TEAL, NAVY = (194, 37, 107), (168, 69, 143), (110, 35, 75)
 PAPER = (255, 255, 255)          # discs behind crosses, capsule bodies, soft halos
-HOLE = (222, 240, 250, 255)      # inside of the stethoscope's chest piece
-STOPS = [(0.0, (232, 244, 253)), (0.5, (214, 236, 248)), (1.0, (206, 240, 234))]
+HOLE = (255, 235, 243, 255)      # inside of the stethoscope's chest piece
+STOPS = [(0.0, (255, 239, 245)), (0.5, (253, 224, 236)), (1.0, (245, 224, 244))]
 HALO = 110                       # strength of the large soft circles
 DISC = 215                       # strength of the discs behind the big crosses
 
@@ -21,9 +21,9 @@ DISC = 215                       # strength of the discs behind the big crosses
 def use_dark():
     global DARK, BLUE, TEAL, NAVY, PAPER, HOLE, STOPS, HALO, DISC
     DARK = True
-    BLUE, TEAL, NAVY = (58, 150, 224), (30, 184, 162), (150, 184, 220)
-    PAPER, HOLE = (170, 200, 235), (20, 38, 58, 255)
-    STOPS = [(0.0, (11, 19, 32)), (0.5, (13, 30, 48)), (1.0, (10, 42, 46))]
+    BLUE, TEAL, NAVY = (229, 85, 155), (195, 105, 176), (226, 170, 198)
+    PAPER, HOLE = (235, 180, 210), (40, 18, 30, 255)
+    STOPS = [(0.0, (26, 12, 20)), (0.5, (40, 18, 32)), (1.0, (38, 18, 46))]
     HALO, DISC = 14, 34
 
 
@@ -72,7 +72,7 @@ class Art:
         tile = Image.new('RGBA', (size, size), (255, 255, 255, 0))
         d = ImageDraw.Draw(tile)
         c, hl, hw = size / 2, length * SS / 2, length * SS * 0.19
-        d.rounded_rectangle([c - hl, c - hw, c + hl, c + hw], radius=hw, fill=((200, 214, 232) if DARK else (255, 255, 255)) + (alpha,))
+        d.rounded_rectangle([c - hl, c - hw, c + hl, c + hw], radius=hw, fill=((232, 204, 220) if DARK else (255, 255, 255)) + (alpha,))
         half = Image.new('L', (size, size), 0)
         ImageDraw.Draw(half).rectangle([c, 0, size, size], fill=255)
         coloured = Image.new('RGBA', (size, size), (255, 255, 255, 0))

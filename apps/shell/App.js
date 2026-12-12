@@ -194,7 +194,7 @@ export default function App() {
           </View>
         ) : (
           <SafeAreaView style={s.mobile} edges={['top', 'bottom']}>
-            <LinearGradient colors={['#0A6EBD', '#0B2239']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
+            <LinearGradient colors={['#C2256B', '#4A1230']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
               <View style={s.brandRow}>
                 <Ionicons name="heart-circle" size={size(30, fontScale)} color="#fff" />
                 <Text style={[s.brand, { fontSize: size(24, fontScale) }]}>CareQ</Text>
@@ -273,7 +273,7 @@ const s = StyleSheet.create({
   header: { padding: 14, paddingTop: Platform.OS === 'android' ? 14 : 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center' },
   brand: { fontWeight: '900', color: '#fff', marginLeft: 6 },
-  live: { color: '#CFE4F7', fontSize: 12 },
+  live: { color: '#FFD6E7', fontSize: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.18)', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, marginRight: 8, marginBottom: 6, minHeight: 36 },
   pillTxt: { color: '#fff', fontWeight: '700', marginLeft: 6, maxWidth: 170 },

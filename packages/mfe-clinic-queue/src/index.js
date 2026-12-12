@@ -218,7 +218,7 @@ function WalkIn({ doctors, onDone }) {
             <Field label="Find patient" icon="search" value={q} onChangeText={setQ} placeholder="Name or card number" autoCapitalize="none" />
             {found.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderColor: colors.line }}>
-                <Avatar name={p.name} dim={32} tone="#9AA9BA" />
+                <Avatar name={p.name} dim={32} tone="#C2A0B1" />
                 <View style={{ flex: 1, marginLeft: 10 }}><T>{p.name}</T><T k="small" color={colors.muted}>{p.cardNumber} · age {p.age}</T></View>
                 <Btn compact kind="secondary" title="Select" onPress={() => setPatient(p)} />
               </View>

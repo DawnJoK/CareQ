@@ -111,7 +111,7 @@ export function ClinicianPatients() {
             <Field label="Find a patient" icon="search" value={q} onChangeText={setQ} placeholder="Name or card number" style={{ marginBottom: 6 }} />
             {results.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', padding: 8, marginTop: 4, borderRadius: 10, backgroundColor: selected?.id === p.id ? colors.soft : 'transparent' }}>
-                <Avatar name={p.name} dim={34} tone={selected?.id === p.id ? colors.primary : '#9AA9BA'} />
+                <Avatar name={p.name} dim={34} tone={selected?.id === p.id ? colors.primary : '#C2A0B1'} />
                 <View style={{ flex: 1, marginLeft: 10 }}><T style={{ fontWeight: '600' }}>{p.name}</T><T k="small" color={colors.muted}>{p.cardNumber} · age {p.age}</T></View>
                 <Btn compact kind={selected?.id === p.id ? 'secondary' : 'ghost'} title={selected?.id === p.id ? 'Open' : 'Open chart'} onPress={() => { haptic(); setSelected(p); }} />
               </View>

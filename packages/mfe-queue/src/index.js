@@ -94,7 +94,7 @@ export default function QueueMFE() {
               {q.waiting.length === 0 && <EmptyState text="Nobody is waiting right now." />}
               {q.waiting.map((w, i) => (
                 <View key={w.tokenId} style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderTopWidth: i ? 1 : 0, borderColor: colors.line, backgroundColor: w.patientId === patientId ? colors.soft : 'transparent', borderRadius: i === 0 ? radius.md : 0 }}>
-                  <Avatar name={w.patientName} dim={36} tone={w.patientId === patientId ? colors.primary : '#9AA9BA'} />
+                  <Avatar name={w.patientName} dim={36} tone={w.patientId === patientId ? colors.primary : '#C2A0B1'} />
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <T style={{ fontWeight: '600' }}>{w.patientId === patientId ? `${w.patientName.split(' ')[0]} (you)` : w.patientName.split(' ')[0]}</T>
                     <T k="small" color={colors.muted}>Token #{w.number}{w.priority ? ' · priority' : ''}</T>
@@ -179,7 +179,7 @@ function BookingCard({ t, onSubmit, away }) {
             return (
               <Pressable key={r.key} onPress={() => setReason(r.key)} accessibilityRole="radio" accessibilityState={{ selected: on }}
                 style={{ flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? colors.bad : colors.line, backgroundColor: on ? colors.surface : colors.glass }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? colors.bad : '#9AA9BA', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? colors.bad : '#C2A0B1', alignItems: 'center', justifyContent: 'center' }}>
                   {on && <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: colors.bad }} />}
                 </View>
                 <Ionicons name={r.icon} size={20} color={colors.bad} style={{ marginHorizontal: 10 }} />
