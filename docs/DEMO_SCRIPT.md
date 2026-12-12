@@ -18,7 +18,7 @@ Record screen + microphone. Start with the slide deck, then the live demo.
    *Behind the scenes:* Mongo document + `lab.results` event.
 7. **Grafana** (localhost:3000): requests, cache hit/miss, CDC events/sec, consumer lag, Loki logs showing `[REDACTED-PHI]`.
 8. **Alert:** `docker compose stop debezium`, take two tokens, show Prometheus *Alerts* → `TokenCdcPipelineStalled` pending → firing, then the webhook at
-   `localhost:4000/internal/alerts`. Restart: `docker compose start debezium`.
+   the gateway log: `docker compose logs bff | grep ALERT`. Restart: `docker compose start debezium`.
 9. **GitHub:** show Actions tab — CI, CodeQL, Semgrep, Trivy, Gitleaks runs.
 10. Close: roadmap + legacy HL7 slide in one sentence.
 

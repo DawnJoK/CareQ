@@ -95,7 +95,7 @@ export default function ClinicQueueMFE() {
         ))}
       </View>
 
-      <WalkIn doctors={(doctors.data ?? []).filter((d) => manages(d.id))} onDone={(m) => { setMsg(m); reload(); }} />
+      {user.role === 'nurse' && <WalkIn doctors={(doctors.data ?? []).filter((d) => manages(d.id))} onDone={(m) => { setMsg(m); reload(); }} />}
     </Page>
   );
 }
@@ -184,7 +184,7 @@ function Availability({ q, canManage, act }) {
   );
 }
 
-/** Register a patient who arrived without using the app. */
+/** Desk work, so nurses only: register a patient who arrived without using the app. */
 function WalkIn({ doctors, onDone }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);

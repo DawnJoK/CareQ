@@ -155,6 +155,9 @@ app.get('/queue/:doctorId', wrap(async (req, res) => {
   const id = Number(req.params.doctorId);
   const data = await cacheAside(redis, `cache:queue:${id}`, 15, () => loadQueue(id), { bypass: req.query.nocache === '1' });
   if (!data) return res.status(404).json({ error: 'doctor not found' });
+  if (isStaff(req.user) && !manages(req.user, id)) {
+    return res.json({ ...data, waiting: data.waiting.map((w) => ({ ...w, emergencyReason: null, triageLevel: null, triageStatus: null })) });
+  }
   // Patients see other people only as "Sara T." - full identity is clinician-only.
   if (req.user.role === 'patient') {
     // Other patients see only "Priority" - never the medical reason.
@@ -170,7 +173,7 @@ app.post('/tokens', wrap(async (req, res) => {
   if (req.user.role === 'patient') {
     if (patientId && Number(patientId) !== req.user.sub) return res.status(403).json({ error: 'forbidden' });
     patientId = req.user.sub;
-  } else if (!isStaff(req.user)) return res.status(403).json({ error: 'forbidden' });
+  } else if (req.user.role !== 'nurse') return res.status(403).json({ error: 'Walk-in patients are registered by a nurse.' });
   else if (!manages(req.user, doctorId)) return res.status(403).json({ error: 'You can only manage your own queue (or a doctor you are assigned to).' });
   if (!doctorId || !patientId) return res.status(400).json({ error: 'doctorId and patientId required' });
   const em = checkEmergency(req.body?.emergencyReason);
@@ -293,6 +296,7 @@ app.post('/appointments', wrap(async (req, res) => {
   const { doctorId, slotStart, reason } = req.body || {};
   const patientId = req.user.role === 'patient' ? req.user.sub : req.body?.patientId;
   if (req.user.role === 'patient' && req.body?.patientId && Number(req.body.patientId) !== req.user.sub) return res.status(403).json({ error: 'forbidden' });
+  if (isStaff(req.user) && !manages(req.user, doctorId)) return res.status(403).json({ error: 'You can only book for your own (or assigned) doctor.' });
   if (!patientId || !doctorId || !slotStart || Number.isNaN(Date.parse(slotStart))) return res.status(400).json({ error: 'patientId, doctorId, slotStart required' });
   const { rows } = await pool.query(
     `INSERT INTO appointments (patient_id, doctor_id, slot_start, reason) VALUES ($1,$2,$3,$4) RETURNING id, slot_start AS "slotStart", status`,

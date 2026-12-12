@@ -43,6 +43,7 @@ function socket() {
       client = client ?? hub.add({ readyState: 1, send: deliver });
       client.patientId = claims.role === 'patient' ? claims.sub : null;
       client.staff = isStaff(claims);
+      client.manages = new Set(claims.doctorIds ?? []);
       client.doctorIds = new Set((m.doctorIds ?? []).filter(Number.isInteger));
     },
     close() {

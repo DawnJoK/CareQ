@@ -95,7 +95,8 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const etaMinutes = adjustForBlocks(estimateWaitMinutes({ ahead: i, avgMin: avg.get(doctorId), currentElapsedMin: elapsed }), live);
         const full = patients.find((p) => p.id === t.patientId).name;
         const name = viewer?.role === 'patient' && viewer.sub !== t.patientId ? maskName(full) : full;
-        const hide = viewer?.role === 'patient' && viewer.sub !== t.patientId; // other patients never see the medical reason
+        // the medical reason: the patient themself, and the clinicians responsible for this queue
+        const hide = !!viewer && (viewer.role === 'patient' ? viewer.sub !== t.patientId : !manages(viewer, doctorId));
         return {
           tokenId: t.id, number: t.number, patientId: t.patientId, patientName: name, priority: t.priority,
           emergencyReason: hide ? null : t.emergencyReason, triageLevel: hide ? null : t.triageLevel, triageStatus: hide ? null : t.triageStatus,
@@ -197,7 +198,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
       takeToken: (_p, { doctorId, patientId, priority, emergencyReason }, c) => {
         const u = authed(c);
         let pid = patientId;
-        if (u.role === 'patient') { if (patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.'); pid = u.sub; } else { need(c, 'doctor', 'nurse'); owns(u, doctorId); }
+        if (u.role === 'patient') { if (patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.'); pid = u.sub; } else { need(c, 'nurse'); owns(u, doctorId); }
         if (tokens.some((t) => t.doctorId === doctorId && t.patientId === pid && ['waiting', 'in_consult'].includes(t.status))) throw fail('BAD_REQUEST', 'already in queue');
         const em = checkEmergency(emergencyReason); if (em.error) throw fail('BAD_REQUEST', em.error);
         if (em.value && !isStaff(u)) {
@@ -240,6 +241,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const u = authed(c); const pid = u.role === 'patient' ? u.sub : patientId;
         if (u.role === 'patient' && patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.');
         if (Number.isNaN(Date.parse(slotStart))) throw fail('BAD_REQUEST', 'Invalid time');
+        if (isStaff(u) && !manages(u, doctorId)) throw fail('FORBIDDEN', NOT_YOURS);
         const d = doctors.find((x) => x.id === doctorId);
         const a = { id: appointments.length + 1, patientId: pid, slotStart, reason, status: 'booked', doctorName: d.name, specialty: d.specialty };
         appointments.push(a); if (isStaff(u)) log(u, 'BOOK_APPOINTMENT', pid); return a;

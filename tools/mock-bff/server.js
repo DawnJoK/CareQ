@@ -28,6 +28,7 @@ wss.on('connection', (ws) => {
       if (!claims) { ws.send(JSON.stringify({ type: 'AUTH_ERROR' })); ws.close(4401, 'unauthenticated'); return; }
       c.patientId = claims.role === 'patient' ? claims.sub : null;
       c.staff = claims.role === 'doctor' || claims.role === 'nurse';
+      c.manages = new Set(claims.doctorIds ?? []);
       c.doctorIds = new Set(Array.isArray(m.doctorIds) ? m.doctorIds.filter(Number.isInteger) : []);
       ws.send(JSON.stringify({ type: 'SUBSCRIBED' }));
     } catch { /* ignore */ }

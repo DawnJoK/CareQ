@@ -65,6 +65,8 @@ const devNurse = (await login('staff', 'nurse.dev', DEMO_STAFF.find((x) => x.cod
 check("a doctor cannot call another doctor's next patient", code(await gql('mutation{ advanceQueue(doctorId:2){ number } }', {}, rao?.token)) === 'FORBIDDEN');
 check('an unassigned nurse cannot call the next patient', code(await gql('mutation{ advanceQueue(doctorId:1){ number } }', {}, devNurse?.token)) === 'FORBIDDEN');
 check("a doctor cannot add a walk-in to another doctor's queue", code(await gql('mutation($p:Int){ takeToken(doctorId:2,patientId:$p){ number } }', { p: pat.id }, rao?.token)) === 'FORBIDDEN');
+check('doctors do not register walk-ins, even on their own queue', code(await gql('mutation($p:Int){ takeToken(doctorId:1,patientId:$p){ number } }', { p: pat.id }, rao?.token)) === 'FORBIDDEN');
+check('staff cannot book into an unassigned doctor\'s diary', code(await gql('mutation($p:Int,$s:String!){ bookAppointment(patientId:$p,doctorId:2,slotStart:$s){ id } }', { p: pat.id, s: new Date(Date.now() + 864e5).toISOString() }, rao?.token)) === 'FORBIDDEN');
 const waiting1 = (await gql('{ queue(doctorId:1){ waiting{ tokenId } } }', {}, rao?.token)).data?.queue.waiting[0];
 check('an unassigned nurse cannot mark a no-show', code(await gql('mutation($t:Int!){ markNoShow(tokenId:$t) }', { t: waiting1?.tokenId }, devNurse?.token)) === 'FORBIDDEN');
 
@@ -146,6 +148,8 @@ const seenByNurse = (await gql(QE, {}, joy?.token)).data?.queue.waiting.find((w)
 check('clinic staff see the reason and triage level', seenByNurse?.emergencyReason === 'chest_pain' && seenByNurse.triageLevel === 1);
 await new Promise((r) => setTimeout(r, WAIT));
 const alert = staffWs.ev.find((e) => e.type === 'EMERGENCY_ALERT');
+const nair = (await login('staff', 'dr.nair', DEMO_STAFF.find((x) => x.code === 'dr.nair').password)).data?.login;
+check("another doctor cannot see the emergency reason in that queue", (await gql(QE, {}, nair?.token)).data?.queue.waiting.every((w) => w.emergencyReason === null));
 check('clinic staff get a live emergency alert', !!alert && alert.level === 1 && /Chest pain/.test(alert.message));
 check('other patients never receive emergency alerts', !otherWs.ev.some((e) => e.type === 'EMERGENCY_ALERT') && !ownerWs.ev.some((e) => e.type === 'EMERGENCY_ALERT'));
 check('the patient is told the request was sent (with the 108 reminder)', ownerWs.ev.some((e) => e.type === 'EMERGENCY_REGISTERED' && /108/.test(e.message)));

@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import { createYoga, createSchema } from 'graphql-yoga';
 import { WebSocketServer } from 'ws';
 import {
-  promClient as client, createLogger, initMetrics, httpMetrics, metricsHandler, createKafka, withRetry, TOPICS, verifyToken, usingDefaultSecret,
+  promClient as client, createLogger, initMetrics, httpMetrics, metricsHandler, createKafka, withRetry, TOPICS, verifyToken, usingDefaultSecret, bearer, isStaff,
 } from '@careq/common';
 import { typeDefs } from './schema.js';
 import { resolvers } from './resolvers.js';
@@ -47,7 +47,11 @@ app.get('/metrics', metricsHandler);
 // Alertmanager webhook: surfaces monitoring alerts in logs and in the demo UI.
 /** Webhook text is untrusted: single line, bounded length, before it is logged or shown. */
 const clean = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, 200);
-app.post('/internal/alerts', (req, res) => {
+// The webhook listens on its own port, which only the monitoring network can reach (not published by docker compose),
+// so nobody on the outside can inject fake alerts.
+const internal = express();
+internal.use(express.json({ limit: '100kb' }));
+internal.post('/internal/alerts', (req, res) => {
   for (const a of (Array.isArray(req.body?.alerts) ? req.body.alerts : []).slice(0, 20)) {
     const severity = ['critical', 'warning', 'info'].find((x) => x === a?.labels?.severity) ?? 'none';
     const name = clean(a?.labels?.alertname);
@@ -60,7 +64,9 @@ app.post('/internal/alerts', (req, res) => {
   recentAlerts.splice(20);
   res.json({ ok: true });
 });
-app.get('/internal/alerts', (_req, res) => res.json(recentAlerts));
+internal.listen(Number(process.env.INTERNAL_PORT || 4001), () => log.info('alert webhook listening (internal)'));
+// Reading the recent alerts is for signed-in clinicians only.
+app.get('/internal/alerts', (req, res) => (isStaff(verifyToken(bearer(req.headers.authorization))) ? res.json(recentAlerts) : res.status(401).json({ error: 'unauthenticated' })));
 
 // Brute-force guard on top of the per-account lockout in core-api: at most 20 login attempts / minute / IP.
 const loginLimiter = rateLimit({ windowMs: 60_000, limit: Number(process.env.LOGIN_RATE_LIMIT || 20), standardHeaders: true, legacyHeaders: false });
@@ -92,6 +98,7 @@ wss.on('connection', (ws) => {
         if (!claims) { ws.send(JSON.stringify({ type: 'AUTH_ERROR' })); ws.close(4401, 'unauthenticated'); return; }
         c.patientId = claims.role === 'patient' ? claims.sub : null;
         c.staff = claims.role === 'doctor' || claims.role === 'nurse';
+        c.manages = new Set(claims.doctorIds ?? []);
         c.doctorIds = new Set(Array.isArray(m.doctorIds) ? m.doctorIds.filter(Number.isInteger) : []);
         ws.send(JSON.stringify({ type: 'SUBSCRIBED' }));
       }

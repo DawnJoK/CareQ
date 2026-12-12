@@ -83,7 +83,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 
 // 6 ─ Clinic portal
 {
-  const s = content('Doctor and nurse portal', null, 'Clinic staff sign in with a staff ID and password. Queue control shows every doctor live, with call-next, no-show and walk-in registration. Patient charts let nurses record vitals and enter lab results, and doctors also write notes and prescribe. Everything a clinician reads or writes is logged.');
+  const s = content('Doctor and nurse portal', null, 'Clinic staff sign in with a staff ID and password. Queue control shows every doctor live, with call-next and no-show, and nurses register walk-ins. Patient charts let nurses record vitals and enter lab results, and doctors also write notes and prescribe. Everything a clinician reads or writes is logged.');
   shot(s, 'crops/staffq.png', 0.5, 1.2, { w: 4.45 });
   shot(s, 'crops/chart.png', 5.15, 1.2, { w: 4.35 });
   caption(s, 'Queue control: live queues, doctor status, emergencies', 0.5, 4.85, 4.45);
@@ -177,7 +177,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 {
   const s = content('Secure sign-in and role-based access', null, 'Patients sign in with their card number and a separate card PIN. Using the card number alone would be weak because it is printed and shared. Doctors and nurses use a staff ID and password. Secrets are hashed with scrypt, sessions are signed tokens that expire, and five wrong attempts lock the account. Every service checks the token and the role, so hiding a button is never the only protection. Every clinician read or write is audit-logged and patients can see who looked at their record.');
   const Y = '✓';
-  const rows = [['Action', 'Patient', 'Nurse', 'Doctor'], ['Own queue, medicines, labs, record', Y, '', ''], ['Join queue / emergency booking', Y, '', ''], ['Call next, no-show, walk-ins', '', 'assigned doctors', 'own queue'], ['Open any patient chart', '', Y, Y], ['Vitals and lab entry', '', Y, Y], ['Notes and prescriptions', '', '', Y], ['Doctor away / back', '', 'assigned doctors', 'self'], ['Who viewed my record', Y, '', Y]];
+  const rows = [['Action', 'Patient', 'Nurse', 'Doctor'], ['Own queue, medicines, labs, record', Y, '', ''], ['Join queue / emergency booking', Y, '', ''], ['Call next, no-show', '', 'assigned doctors', 'own queue'], ['Register walk-ins', '', 'assigned doctors', ''], ['Open any patient chart', '', Y, Y], ['Vitals and lab entry', '', Y, Y], ['Notes and prescriptions', '', '', Y], ['Doctor away / back', '', 'assigned doctors', 'self'], ['Who viewed my record', Y, '', Y]];
   s.addTable(rows.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, color: i === 0 ? WHITE : NAVY, fill: { color: i === 0 ? NAVY : i % 2 ? WHITE : BG }, fontSize: 11, align: j === 0 ? 'left' : 'center' } }))),
     { x: 0.5, y: 1.25, w: 5.6, colW: [2.6, 0.8, 1.2, 1.0], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 6, 0, 6], valign: 'middle' });
   bullets(s, ['Patient: card number + PIN; staff: ID + password', 'scrypt hashes, signed expiring tokens, lockout after 5 tries', 'Every service re-checks role and ownership', 'Audit log of every clinician read and write', 'Other patients shown as "Sara T."'], 6.4, 1.3, 3.2, 3.6, 13);

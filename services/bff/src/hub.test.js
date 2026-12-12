@@ -21,9 +21,10 @@ test('board updates reach doctor subscribers', () => {
 test('emergency alerts reach clinic staff only, never patients', () => {
   const hub = new Hub();
   const staff = fakeWs(), patient = fakeWs(), owner = fakeWs();
-  hub.add(staff).staff = true;
+  const c = hub.add(staff); c.staff = true; c.manages = new Set([1]);
+  const other = fakeWs(); const o = hub.add(other); o.staff = true; o.manages = new Set([2]); // another doctor's team
   hub.add(patient).patientId = 9;
   hub.add(owner).patientId = 3;
   assert.equal(hub.dispatch({ type: 'EMERGENCY_ALERT', patientId: 3, doctorId: 1 }), 1);
-  assert.equal(staff.sent.length, 1); assert.equal(patient.sent.length, 0); assert.equal(owner.sent.length, 0);
+  assert.equal(staff.sent.length, 1); assert.equal(other.sent.length, 0); assert.equal(patient.sent.length, 0); assert.equal(owner.sent.length, 0);
 });

@@ -88,4 +88,4 @@ RED metrics per service, cache metrics, CDC/consumer metrics, `up`. Alerts (`inf
 `SlowQueueApi`, `LowCacheHitRatio` → Alertmanager → BFF webhook (swap for Slack/PagerDuty).
 
 **Live demo of an alert:** `docker compose stop debezium`, take a few tokens in the app, wait ~90 s → `TokenCdcPipelineStalled` fires
-(visible at :9090/alerts and in `GET :4000/internal/alerts`). `docker compose stop stream-processor` instead triggers `ServiceDown`.
+(visible at :9090/alerts and in the gateway log; `GET :4000/internal/alerts` needs a clinician token). `docker compose stop stream-processor` instead triggers `ServiceDown`.

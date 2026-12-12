@@ -80,7 +80,7 @@ export default function QueueMFE() {
                 <Btn kind="onDark" icon="volume-high" title={t('read_aloud')} onPress={() => speak(`${t('your_token')} ${mine.number}. ${t('ahead', { n: mine.ahead })}. ${t('est_wait', { m: mine.etaMinutes })}`, lang)} />
               </View>
             ) : (
-              <BookingCard t={t} onSubmit={takeToken} />
+              <BookingCard t={t} onSubmit={takeToken} away={q.availability.state === 'unavailable'} />
             )}
             {!!msg && <T k="small" color={colors.bad}>{msg}</T>}
           </View>
@@ -139,7 +139,7 @@ function AwayBanner({ q, t }) {
 }
 
 /** Join the queue: a routine visit, or an emergency with a required reason from a fixed medical list. */
-function BookingCard({ t, onSubmit }) {
+function BookingCard({ t, onSubmit, away }) {
   const [mode, setMode] = useState('routine');
   const [reason, setReason] = useState(null);
   const [ack, setAck] = useState(false);
@@ -164,6 +164,12 @@ function BookingCard({ t, onSubmit }) {
             <Ionicons name="call" size={22} color="#fff" />
             <T color="#fff" style={{ flex: 1, marginLeft: 10, fontWeight: '600' }}>{t('em_call108')}</T>
           </View>
+          {away && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warnSoft, borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.warn }}>
+              <Ionicons name="warning" size={20} color={colors.warn} />
+              <T style={{ flex: 1, marginLeft: 10, fontWeight: '600' }}>{t('em_doctor_away')}</T>
+            </View>
+          )}
           <T k="label" color={colors.muted} style={{ marginBottom: 8 }}>{t('em_pick')}</T>
           {EMERGENCY_REASONS.map((r) => {
             const on = reason === r.key;

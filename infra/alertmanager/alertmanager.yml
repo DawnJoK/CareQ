@@ -7,6 +7,6 @@ route:
 receivers:
   - name: careq-bff
     webhook_configs:
-      - url: http://bff:4000/internal/alerts
+      - url: http://bff:4001/internal/alerts
         send_resolved: true
   # Production: add Slack/PagerDuty/email receivers here.

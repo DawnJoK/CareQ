@@ -135,7 +135,8 @@ CareQ has two portals behind one login screen. What you see after signing in dep
 | Own queue, medicines, labs, vitals, visit notes | read | | |
 | Who viewed my record (access log) | read | | |
 | Take a queue token / check in medicines | own | | |
-| Call next patient, mark no-show, add walk-ins, review emergencies | | assigned doctors only | own queue only |
+| Call next patient, mark no-show, review emergencies | | assigned doctors only | own queue only |
+| Register walk-in patients | | assigned doctors only | |
 | Mark a doctor away / back (rounds, meals, emergencies) | | assigned doctors only | own availability only |
 | Search patients, open any chart | | yes | yes |
 | Record vitals, enter lab results | | yes | yes |

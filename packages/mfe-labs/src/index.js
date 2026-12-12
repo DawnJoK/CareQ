@@ -9,15 +9,25 @@ export default function LabsMFE() {
   const { patientId } = useSession();
   const t = useT();
   const [msg, setMsg] = useState('');
-  const labs = useAsync(() => gql('query($p:Int!){labReports(patientId:$p){id testName summary hasAlerts createdAt values{name value unit status range}}}', { p: patientId }), [patientId], 'labs');
+  const [picking, setPicking] = useState(null); // report whose follow-up is being booked
+  const labs = useAsync(() => gql('query($p:Int!){labReports(patientId:$p){id testName summary hasAlerts createdAt values{name value unit status range}} appointments(patientId:$p){id slotStart doctorName specialty reason} doctors{id name specialty}}', { p: patientId }), [patientId], 'labs');
   const reload = labs.reload;
   usePush((m) => m.type === 'REPORT_READY' && m.patientId === patientId, () => reload());
 
   const reports = labs.data?.labReports ?? [];
   const flagged = reports.filter((r) => r.hasAlerts).length;
 
-  const book = (r) => gql('mutation($d:Int!,$s:String!,$r:String){bookAppointment(doctorId:$d,slotStart:$s,reason:$r){id}}',
-    { d: 3, s: new Date(Date.now() + 3 * 864e5).toISOString(), r: `Follow-up: ${r.testName}` }).then(() => setMsg('Follow-up booked for 3 days from now.'));
+  const appointments = labs.data?.appointments ?? [];
+  const book = async (r, doctor) => {
+    haptic('success');
+    try {
+      await gql('mutation($d:Int!,$s:String!,$r:String){bookAppointment(doctorId:$d,slotStart:$s,reason:$r){id}}',
+        { d: doctor.id, s: new Date(Date.now() + 3 * 864e5).toISOString(), r: `Follow-up: ${r.testName}` });
+      setMsg(`Follow-up booked with ${doctor.name} for 3 days from now.`);
+    } catch (e) { setMsg(e.message); }
+    setPicking(null);
+    reload();
+  };
 
   return (
     <Page title={t('lab_reports')} loading={labs.loading && !labs.data}>
@@ -26,6 +36,14 @@ export default function LabsMFE() {
         <Stat label="Need attention" value={flagged} hint={flagged ? 'Please review with your doctor' : 'Everything looks normal'} icon="alert-circle" tone={flagged ? 'bad' : 'ok'} />
       </StatRow>
       {!!msg && <Card tone="ok"><T color={colors.ok}>{msg}</T></Card>}
+      {!!appointments.length && (
+        <Card>
+          <T k="h">{t('upcoming_appts')}</T>
+          {appointments.map((x) => (
+            <T key={x.id} style={{ marginTop: 6 }}>{new Date(x.slotStart).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {x.doctorName} ({x.specialty})</T>
+          ))}
+        </Card>
+      )}
       {!reports.length && !labs.loading && <EmptyState icon="flask-outline" text="No lab reports yet. You'll be notified as soon as one is ready." />}
       <Cols ratio={[1, 1]}>
         {[0, 1].map((col) => (
@@ -49,7 +67,13 @@ export default function LabsMFE() {
                     </View>
                   </View>
                 ))}
-                {r.hasAlerts && <Btn icon="calendar" title={t('book_followup')} onPress={() => { haptic('success'); book(r); }} />}
+                {r.hasAlerts && picking !== r.id && <Btn icon="calendar" title={t('book_followup')} onPress={() => setPicking(r.id)} />}
+                {picking === r.id && (
+                  <View style={{ marginTop: 10 }}>
+                    <T k="label" color={colors.muted} style={{ marginBottom: 6 }}>{t('choose_doctor')}</T>
+                    {(labs.data?.doctors ?? []).map((d) => <Btn key={d.id} kind="secondary" title={`${d.name} · ${d.specialty}`} onPress={() => book(r, d)} />)}
+                  </View>
+                )}
               </Card>
             ))}
           </View>
