@@ -1,2 +1,13 @@
-{ "name": "@careq/mfe-queue", "version": "1.0.0", "private": true, "main": "src/index.js",
-  "dependencies": { "@careq/mfe-sdk": "*" }, "peerDependencies": { "react": "*", "react-native": "*" } }
+{
+  "name": "@careq/mfe-queue",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "dependencies": {
+    "@careq/mfe-sdk": "*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "^0.88.2"
+  }
+}
