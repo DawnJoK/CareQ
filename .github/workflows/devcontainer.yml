@@ -1,0 +1,20 @@
+name: Codespace container
+# Builds the Codespaces dev container as Codespaces does, then checks the app, databases and viewers inside it.
+# Runs on Ubuntu 22.04: Docker-inside-the-container does not start on GitHub's newest runner image.
+on:
+  push: { branches: [fix-codespace], paths: ['.devcontainer/**', '.github/workflows/devcontainer.yml', 'scripts/codespace-*.sh'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the container
+        run: npx --yes @devcontainers/cli up --workspace-folder .
+      - name: App, databases and viewers answer inside the container
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash scripts/codespace-check.sh
+      - name: Docker daemon log
+        if: failure()
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c 'tail -n 40 /tmp/dockerd.log' || true

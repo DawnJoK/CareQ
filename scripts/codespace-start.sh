@@ -28,6 +28,9 @@ cat <<MSG
 
 CareQ is running.
   App        port 8081   (Codespaces: "Ports" tab -> CareQ app -> open in browser)
+  PostgreSQL viewer  port 8085   (System: PostgreSQL, Server: postgres, User and Database: careq,
+                                  Password: see POSTGRES_PASSWORD in docker-compose.yml)
+  MongoDB viewer     port 8086   (database careq_labs)
   Grafana    port 3000
   Prometheus port 9090
 Demo accounts: services/common/src/demo-accounts.js

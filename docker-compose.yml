@@ -106,6 +106,25 @@ services:
     restart: "no"
 
   # ---------- Backend services ----------
+  # Database viewers for demonstrating the stored data. Reachable only from this machine
+  # (in Codespaces through your private forwarded port); never expose these in production.
+  adminer:            # PostgreSQL: http://localhost:8085
+    image: adminer:4
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports: ["127.0.0.1:8085:8080"]
+    depends_on: [postgres]
+  mongo-express:      # MongoDB: http://localhost:8086
+    image: mongo-express:1
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_BASICAUTH_ENABLED: "false"
+      ME_CONFIG_BASICAUTH: "false"
+      VCAP_APP_HOST: 0.0.0.0
+    ports: ["127.0.0.1:8086:8081"]
+    depends_on: [mongo]
+    restart: unless-stopped   # it exits if MongoDB is not ready yet
+
   core-api:
     build: { context: ./services, dockerfile: core-api/Dockerfile }
     environment:
