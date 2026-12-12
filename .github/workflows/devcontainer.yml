@@ -1,23 +1,20 @@
 name: Codespace container
-# Builds the Codespaces dev container exactly as Codespaces does, then checks the app, databases and viewers inside it.
+# Builds the Codespaces dev container as Codespaces does, then checks the app, databases and viewers inside it.
+# Runs on Ubuntu 22.04: Docker-inside-the-container does not start on GitHub's newest runner image.
 on:
-  push: { branches: [fix-codespace], paths: ['.devcontainer/**', '.github/workflows/devcontainer.yml'] }
+  push: { branches: [fix-codespace], paths: ['.devcontainer/**', '.github/workflows/devcontainer.yml', 'scripts/codespace-*.sh'] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-22.04, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build and start the container
         run: npx --yes @devcontainers/cli up --workspace-folder .
       - name: App, databases and viewers answer inside the container
-        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c "curl -sf localhost:8081/ | grep -q _expo/static && curl -sf localhost:4000/health && for i in $(seq 1 30); do curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && break; sleep 4; done && curl -sf -o /dev/null localhost:8085 && curl -sf -o /dev/null localhost:8086 && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, name, card_number FROM patients ORDER BY id;' && docker compose exec -T postgres psql -U careq -d careq -c 'SELECT id, doctor_id, patient_id, status FROM tokens ORDER BY id;'"
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash scripts/codespace-check.sh
       - name: Docker daemon log
         if: failure()
-        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c "tail -n 40 /tmp/dockerd.log" || true
+        run: npx --yes @devcontainers/cli exec --workspace-folder . bash -c 'tail -n 40 /tmp/dockerd.log' || true
