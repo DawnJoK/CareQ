@@ -14,6 +14,19 @@ jobs:
       - uses: github/codeql-action/init@v3
         with: { languages: javascript-typescript, queries: security-extended }
       - uses: github/codeql-action/analyze@v3
+        with: { output: codeql-results }
+      - name: Show alerts as annotations
+        run: |
+          python3 - <<'PY'
+          import json, glob
+          for f in glob.glob('codeql-results/*.sarif'):
+              for run in json.load(open(f))['runs']:
+                  for r in run.get('results', []):
+                      if r.get('suppressions'): continue
+                      loc = r['locations'][0]['physicalLocation']
+                      msg = r['ruleId'] + ': ' + ' '.join(r['message']['text'].split())[:200]
+                      print(f"::warning file={loc['artifactLocation']['uri']},line={loc['region'].get('startLine', 1)}::CODEQL {msg}")
+          PY
   semgrep:
     runs-on: ubuntu-latest
     container: { image: semgrep/semgrep }
