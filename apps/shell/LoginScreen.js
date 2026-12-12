@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Platform, ImageBackground, Pressable, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, FadeIn } from '@careq/mfe-sdk';
+import { colors, radius, FadeIn, canToggleTheme, toggleTheme, useTheme } from '@careq/mfe-sdk';
 import { Btn, Field, Segmented, shadow } from '@careq/mfe-sdk/src/ui.js';
+import { FloatingIcons, Heartbeat } from './MedicalMotion';
+
+// Medical artwork drawn by tools/art/medical.py (one picture for wide screens, one for phones).
+const WIDE = require('./assets/medical-wide.jpg');
+const TALL = require('./assets/medical-tall.jpg');
+const WIDE_DARK = require('./assets/medical-wide-dark.jpg');
+const TALL_DARK = require('./assets/medical-tall-dark.jpg');
 
 /**
  * Two doors into the app:
@@ -17,6 +24,9 @@ export default function LoginScreen({ onLogin, notice }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const patient = type === 'patient';
+  const { width, height } = useWindowDimensions();
+  const dark = useTheme() === 'dark';
+  const art = width > height ? (dark ? WIDE_DARK : WIDE) : (dark ? TALL_DARK : TALL);
 
   const submit = async () => {
     if (busy) return;
@@ -25,11 +35,18 @@ export default function LoginScreen({ onLogin, notice }) {
   };
 
   return (
-    <LinearGradient colors={['#0A6EBD', '#0B2239']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+    <ImageBackground source={art} resizeMode="cover" style={{ flex: 1, backgroundColor: colors.loginBg }}
+      imageStyle={{ width: '100%', height: '100%' }}>
+      <FloatingIcons />
+      {canToggleTheme && (
+        <Pressable onPress={toggleTheme} accessibilityRole="button" accessibilityLabel={dark ? 'Light mode' : 'Dark mode'} style={s.themeBtn}>
+          <Ionicons name={dark ? 'sunny' : 'moon'} size={20} color={colors.ink} />
+        </Pressable>
+      )}
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         <FadeIn y={-10} duration={360}>
         <View style={s.brand}>
-          <View style={s.mark}><Ionicons name="heart" size={26} color="#fff" /></View>
+          <Heartbeat><View style={s.mark}><Ionicons name="heart" size={26} color="#fff" /></View></Heartbeat>
           <Text style={s.brandTxt}>CareQ</Text>
         </View>
         </FadeIn>
@@ -42,11 +59,12 @@ export default function LoginScreen({ onLogin, notice }) {
             options={[['patient', 'Patient', 'person'], ['staff', 'Doctor / Nurse', 'medkit']]} />
 
           {patient && (
-            <View style={s.healthCard}>
+            <LinearGradient colors={['#0A6EBD', '#0E9F8E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.healthCard}>
+              <Ionicons name="pulse" size={64} color="rgba(255,255,255,0.22)" style={s.hcMotif} />
               <Text style={s.hcLabel}>CareQ patient card</Text>
               <Text style={s.hcNum}>{id ? id.toUpperCase() : 'CQ-••••'}</Text>
               <Text style={s.hcHint}>Card number is on the front · PIN is on the back</Text>
-            </View>
+            </LinearGradient>
           )}
 
           <Field label={patient ? 'Card number' : 'Staff ID'} icon={patient ? 'card' : 'id-card'} value={id} onChangeText={setId}
@@ -71,26 +89,28 @@ export default function LoginScreen({ onLogin, notice }) {
         </FadeIn>
         <Text style={s.legal}>{process.env.EXPO_PUBLIC_DEMO === '1' ? 'Browser demo · fictional data · changes reset when you reload' : 'Demo build · all data is fictional'}</Text>
       </ScrollView>
-    </LinearGradient>
+    </ImageBackground>
   );
 }
 
 const s = StyleSheet.create({
+  themeBtn: { position: 'absolute', top: 16, right: 16, zIndex: 2, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.glass },
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   brand: { flexDirection: 'row', alignItems: 'center', marginBottom: 22 },
-  mark: { width: 46, height: 46, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  brandTxt: { color: '#fff', fontSize: 32, fontWeight: '800', marginLeft: 12 },
-  card: { width: '100%', maxWidth: 440, backgroundColor: '#fff', borderRadius: 22, padding: 26 },
+  mark: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  brandTxt: { color: colors.ink, fontSize: 32, fontWeight: '800', marginLeft: 12 },
+  card: { width: '100%', maxWidth: 440, backgroundColor: colors.loginCard, borderRadius: 22, padding: 26, borderWidth: 1, borderColor: colors.loginLine },
   h: { fontSize: 24, fontWeight: '800', color: colors.ink },
   sub: { fontSize: 15, color: colors.muted, marginTop: 4, marginBottom: 18 },
-  healthCard: { borderRadius: radius.md, padding: 16, marginBottom: 16, backgroundColor: colors.soft, borderWidth: 1, borderColor: '#C5DDF0' },
-  hcLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: colors.primary, textTransform: 'uppercase' },
-  hcNum: { fontSize: 24, fontWeight: '800', color: colors.ink, marginTop: 4, ...Platform.select({ web: { fontVariant: ['tabular-nums'] }, default: {} }) },
-  hcHint: { fontSize: 12, color: colors.muted, marginTop: 4 },
+  healthCard: { borderRadius: radius.md, padding: 16, marginBottom: 16, overflow: 'hidden' },
+  hcMotif: { position: 'absolute', right: 12, top: 14 },
+  hcLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#E3F6F4', textTransform: 'uppercase' },
+  hcNum: { fontSize: 24, fontWeight: '800', color: '#fff', marginTop: 4, ...Platform.select({ web: { fontVariant: ['tabular-nums'] }, default: {} }) },
+  hcHint: { fontSize: 12, color: '#E3F6F4', marginTop: 4 },
   msg: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 10, marginTop: 4 },
   msgBad: { backgroundColor: colors.badSoft }, msgInfo: { backgroundColor: colors.soft },
   msgTxt: { marginLeft: 8, flex: 1, fontSize: 14, fontWeight: '600' },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 16, justifyContent: 'center' },
   footTxt: { marginLeft: 6, fontSize: 12, color: colors.muted, flex: 1 },
-  legal: { marginTop: 18, color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+  legal: { marginTop: 18, color: colors.ink, fontSize: 12, fontWeight: '600', backgroundColor: colors.glass, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12, overflow: 'hidden' },
 });

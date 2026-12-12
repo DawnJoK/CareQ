@@ -73,7 +73,9 @@ try {
 
   // ================= sign-in screen =================
   await load();
-  await run('localStorage.clear(); return true;'); await load();
+  // start from light mode whatever the computer prefers: the selected-button checks look for the light accent colour
+  await run("localStorage.clear(); localStorage.setItem('careq:theme', 'light'); return true;"); await load();
+  await check('Sign-in: dark mode switch', "const a = document.documentElement.dataset.theme; await U.label(a === 'dark' ? 'Light mode' : 'Dark mode'); const b = document.documentElement.dataset.theme; await U.label(b === 'dark' ? 'Light mode' : 'Dark mode'); return a !== b && document.documentElement.dataset.theme === a;");
   await check('Sign-in: Doctor / Nurse tab', "await U.click('Doctor / Nurse'); return U.has('Staff ID');");
   await check('Sign-in: Patient tab', "await U.click('Patient'); return U.has('Card number');");
   await check('Sign-in: wrong PIN shows a message', "await U.fill('Card number','CQ-1002'); await U.fill('Card PIN','000000'); await U.click('Sign in'); await U.wait(800); return U.has('Invalid ID or secret');");
@@ -81,6 +83,7 @@ try {
   // ================= patient =================
   await signIn('Patient', 'CQ-1001', '482913');
   await check('Patient: sign in', "return U.has('Hello, Lakshmi');");
+  await check('Sidebar: dark mode on and off', "const bg = () => getComputedStyle(document.body).backgroundColor; const a = bg(); document.querySelector('[aria-label$=\"mode\"]').click(); await U.wait(800); const b = bg(); document.querySelector('[aria-label$=\"mode\"]').click(); await U.wait(800); return a !== b && bg() === a;");
   await check('Text size button enlarges text', "const a = U.fontOf('Waiting list') || U.fontOf('Queue'); await U.label('Text size'); const b = U.fontOf('Waiting list') || U.fontOf('Queue'); await U.label('Text size'); await U.label('Text size'); return b > a;");
   await check('Voice alerts button on', "await U.label('Voice alerts'); return U.has('Voice alerts on') || U.has('voice');");
   await check('Voice alerts button off', "await U.label('Voice alerts'); return U.has('Voice alerts off');");
@@ -167,6 +170,7 @@ try {
 
   // ================= phone layout =================
   await load(390); await signIn('Patient', 'CQ-1003', '390168');
+  await check('Phone: dark mode button', "const t = () => document.documentElement.dataset.theme; const a = t(); document.querySelector('[aria-label$=\"mode\"]').click(); await U.wait(800); const b = t(); document.querySelector('[aria-label$=\"mode\"]').click(); await U.wait(800); return a !== b && t() === a;");
   await check('Phone: A+ button', "const a = U.fontOf('Medicines'); await U.label('Increase text size'); const b = U.fontOf('Medicines'); await U.label('Increase text size'); await U.label('Increase text size'); return b > a;");
   await check('Phone: language button', "await U.label('Change language'); const ok = U.has('മരുന്നുകൾ'); await U.label('Change language'); await U.label('Change language'); return ok && U.has('Medicines');");
   await check('Phone: voice button', "await U.label('Toggle voice alerts'); const a = U.has('Voice alerts on'); await U.label('Toggle voice alerts'); return a;");

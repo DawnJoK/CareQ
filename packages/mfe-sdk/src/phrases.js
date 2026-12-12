@@ -20,7 +20,7 @@ const PHRASES = [
   ['sign out', 'സൈൻ ഔട്ട്', 'साइन आउट'],
   ['Voice alerts on', 'ശബ്ദ അറിയിപ്പുകൾ ഓൺ', 'आवाज़ अलर्ट चालू'],
   ['Voice alerts off', 'ശബ്ദ അറിയിപ്പുകൾ ഓഫ്', 'आवाज़ अलर्ट बंद'],
-  ['No voice for this language is installed on this device, so it cannot be read aloud.', 'ഈ ഭാഷയ്ക്കുള്ള ശബ്ദം ഈ ഉപകരണത്തിൽ ഇല്ലാത്തതിനാൽ വായിച്ചുകേൾപ്പിക്കാൻ കഴിയില്ല.', 'इस भाषा की आवाज़ इस डिवाइस में नहीं है, इसलिए पढ़कर नहीं सुनाया जा सकता।'],
+  ['This browser has no voice for this language. Open CareQ in Microsoft Edge to hear it.', 'ഈ ബ്രൗസറിൽ ഈ ഭാഷയ്ക്കുള്ള ശബ്ദമില്ല. കേൾക്കാൻ Microsoft Edge-ൽ CareQ തുറക്കുക.', 'इस ब्राउज़र में इस भाषा की आवाज़ नहीं है। सुनने के लिए CareQ को Microsoft Edge में खोलें।'],
 
   // clinic queue
   ['Queue control', 'ക്യൂ നിയന്ത്രണം', 'कतार नियंत्रण'],

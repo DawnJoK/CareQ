@@ -80,7 +80,7 @@ export function Btn({ title, onPress, kind = 'primary', disabled, icon, compact,
 }
 
 export function Card({ children, tone, style, flush, wrapStyle, delay = 0 }) {
-  const t = { bad: [colors.badSoft, '#F3C6C1'], warn: [colors.warnSoft, '#F4D7A8'], ok: [colors.okSoft, '#B7E3D0'], info: [colors.soft, '#C5DDF0'] }[tone];
+  const t = { bad: [colors.badSoft, colors.badLine], warn: [colors.warnSoft, colors.warnLine], ok: [colors.okSoft, colors.okLine], info: [colors.soft, colors.infoLine] }[tone];
   return (
     <FadeIn y={8} duration={260} delay={delay} style={wrapStyle}>
       <View style={[s.card, shadow, t && { backgroundColor: t[0], borderColor: t[1] }, flush && { padding: 0 }, style]}>{children}</View>
@@ -109,7 +109,7 @@ export function Chip({ label, active, onPress }) {
 export function Badge({ label, tone = 'neutral', icon }) {
   const { fontScale } = useSession();
   const L = useL();
-  const t = { ok: [colors.okSoft, colors.ok], warn: [colors.warnSoft, colors.warn], bad: [colors.badSoft, colors.bad], info: [colors.soft, colors.primary], neutral: ['#EEF1F5', colors.muted] }[tone];
+  const t = { ok: [colors.okSoft, colors.ok], warn: [colors.warnSoft, colors.warn], bad: [colors.badSoft, colors.bad], info: [colors.soft, colors.primary], neutral: [colors.chip, colors.muted] }[tone];
   return (
     <View style={[s.badge, { backgroundColor: t[0] }]}>
       {!!icon && <Ionicons name={icon} size={13} color={t[1]} style={{ marginRight: 4 }} />}
@@ -159,7 +159,7 @@ export function Field({ label, value, onChangeText, placeholder, secure, keyboar
       <View style={[s.field, multiline && { alignItems: 'flex-start' }]}>
         {!!icon && <Ionicons name={icon} size={18} color={colors.muted} style={{ marginRight: 10, marginTop: multiline ? 12 : 0 }} />}
         <TextInput
-          value={value} onChangeText={onChangeText} placeholder={L(placeholder)} placeholderTextColor="#9AA9BA"
+          value={value} onChangeText={onChangeText} placeholder={L(placeholder)} placeholderTextColor={colors.placeholder}
           secureTextEntry={secure} keyboardType={keyboardType} autoCapitalize={autoCapitalize} autoCorrect={false}
           onSubmitEditing={onSubmit} maxLength={maxLength} multiline={multiline} accessibilityLabel={label}
           style={[{ flex: 1, fontSize: size(16, fontScale), color: colors.ink, paddingVertical: 12, minHeight: multiline ? 90 : 46 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
@@ -192,10 +192,10 @@ const s = StyleSheet.create({
   btn: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', marginTop: 10, minHeight: 46, borderWidth: 1 },
   btnCompact: { paddingVertical: 8, paddingHorizontal: 12, minHeight: 36, marginTop: 0 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 18, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
-  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 24, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, marginRight: 8, marginBottom: 8 },
-  field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, backgroundColor: '#fff' },
-  seg: { flexDirection: 'row', backgroundColor: '#EEF1F5', borderRadius: 12, padding: 4, marginBottom: 18 },
+  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, marginRight: 8, marginBottom: 8 },
+  field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, backgroundColor: colors.field },
+  seg: { flexDirection: 'row', backgroundColor: colors.chip, borderRadius: 12, padding: 4, marginBottom: 18 },
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 9 },
-  segOn: { backgroundColor: '#fff', ...Platform.select({ web: { boxShadow: '0 1px 3px rgba(15,31,51,0.12)' }, default: { elevation: 1 } }) },
+  segOn: { backgroundColor: colors.segOn, ...Platform.select({ web: { boxShadow: '0 1px 3px rgba(15,31,51,0.12)' }, default: { elevation: 1 } }) },
   badge: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 12, alignSelf: 'flex-start' },
 });

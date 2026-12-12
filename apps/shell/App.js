@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import {
   SessionContext, bus, gql, colors, size, store, secureToken, setAuthToken, haptic, speak, stopSpeaking, describePush, detectLang,
-  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, clearMedReminders, localize, PageTransition, SlideIn, smooth,
+  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, clearMedReminders, localize, canToggleTheme, toggleTheme, useTheme, PageTransition, SlideIn, smooth,
 } from '@careq/mfe-sdk';
 import { Avatar, Badge, shadow, PageSkeleton } from '@careq/mfe-sdk/src/ui.js';
 import { MFES, homeFor } from './mfe-registry';
@@ -33,6 +33,9 @@ export default function App() {
   const [online, setOnline] = useState(false);
   const [prefsReady, setPrefsReady] = useState(false);
   const { isDesktop } = useBreakpoint();
+  const theme = useTheme();
+  const themeIcon = theme === 'dark' ? 'sunny' : 'moon';
+  const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode';
   const t = useCallback((k, v) => translate(lang, k, v), [lang]);
 
   // ---- session ----
@@ -99,7 +102,7 @@ export default function App() {
   }, [user]);
 
   if (booting) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.primary} /></View>;
-  if (!user) return <SafeAreaProvider><StatusBar style="light" /><LoginScreen onLogin={signIn} notice={notice} /></SafeAreaProvider>;
+  if (!user) return <SafeAreaProvider><StatusBar style={theme === 'dark' ? 'light' : 'dark'} /><LoginScreen onLogin={signIn} notice={notice} /></SafeAreaProvider>;
 
   const nav = MFES.filter((m) => m.roles.includes(user.role));
   const active = nav.find((m) => m.id === tab) ?? nav[0];
@@ -114,7 +117,7 @@ export default function App() {
     setVoice(on);
     const text = localize(on ? 'Voice alerts on' : 'Voice alerts off', lang);
     const spoken = !on || speak(text, lang);
-    setToast({ text: spoken ? text : localize('No voice for this language is installed on this device, so it cannot be read aloud.', lang) });
+    setToast({ text: spoken ? text : localize('This browser has no voice for this language. Open CareQ in Microsoft Edge to hear it.', lang) });
     setTimeout(() => setToast(null), 5000);
   };
   const roleLabel = user.role === 'patient' ? 'Patient' : user.role === 'doctor' ? 'Doctor' : 'Nurse';
@@ -135,7 +138,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SessionContext.Provider value={{ user, patientId, fontScale, lang }}>
-        <StatusBar style={isDesktop ? 'dark' : 'light'} />
+        <StatusBar style={isDesktop && theme !== 'dark' ? 'dark' : 'light'} />
         {isDesktop ? (
           <View style={s.shell}>
             <View style={s.sidebar}>
@@ -147,7 +150,7 @@ export default function App() {
               {nav.map((m) => {
                 const on = active.id === m.id;
                 return (
-                  <Pressable key={m.id} onPress={() => setTab(m.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ hovered }) => [s.navItem, smooth, on && s.navItemOn, !on && hovered && { backgroundColor: '#F3F6FA' }]}>
+                  <Pressable key={m.id} onPress={() => setTab(m.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ hovered }) => [s.navItem, smooth, on && s.navItemOn, !on && hovered && { backgroundColor: colors.hover }]}>
                     <Ionicons name={on ? m.icon : `${m.icon}-outline`} size={20} color={on ? colors.primary : colors.muted} />
                     <Text style={[s.navTxt, { fontSize: size(15, fontScale) }, on && { color: colors.primary }]}>{t(m.tKey)}</Text>
                   </Pressable>
@@ -158,6 +161,7 @@ export default function App() {
                 <IconBtn icon="text" label="Text size" onPress={bumpFont} />
                 <IconBtn icon="language" label={`Language: ${LANGS[lang].label}`} onPress={nextLang} text={LANGS[lang].label} />
                 <IconBtn icon={voice ? 'volume-high' : 'volume-mute'} label="Voice alerts" onPress={toggleVoice} active={voice} />
+                {canToggleTheme && <IconBtn icon={themeIcon} label={themeLabel} onPress={toggleTheme} />}
               </View>
               <View style={s.patientCard}>
                 <Avatar name={user.name.replace(/^(Dr\.|Nurse)\s+/, '')} dim={38} tone={user.role === 'patient' ? colors.primary : colors.teal} />
@@ -190,7 +194,7 @@ export default function App() {
           </View>
         ) : (
           <SafeAreaView style={s.mobile} edges={['top', 'bottom']}>
-            <LinearGradient colors={[colors.primary, '#0B2239']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
+            <LinearGradient colors={['#0A6EBD', '#0B2239']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
               <View style={s.brandRow}>
                 <Ionicons name="heart-circle" size={size(30, fontScale)} color="#fff" />
                 <Text style={[s.brand, { fontSize: size(24, fontScale) }]}>CareQ</Text>
@@ -201,6 +205,7 @@ export default function App() {
                 <Pill onPress={() => signOut()} icon="log-out-outline" label={`${firstName} · ${L('sign out')}`} a11y="Sign out" />
                 <Pill onPress={bumpFont} icon="text" label="A+" a11y="Increase text size" />
                 <Pill onPress={nextLang} icon="language" label={LANGS[lang].label} a11y="Change language" />
+                {canToggleTheme && <Pill onPress={toggleTheme} icon={themeIcon} label="" a11y={themeLabel} />}
                 <Pill onPress={toggleVoice} icon={voice ? 'volume-high' : 'volume-mute'} label={voice ? t('voice_on') : t('voice_off')} a11y="Toggle voice alerts" />
               </View>
             </LinearGradient>
@@ -244,21 +249,21 @@ function Pill({ onPress, icon, label, a11y }) {
 
 const s = StyleSheet.create({
   shell: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
-  sidebar: { width: 264, backgroundColor: '#fff', borderRightWidth: 1, borderColor: colors.line, padding: 20 },
+  sidebar: { width: 264, backgroundColor: colors.surface, borderRightWidth: 1, borderColor: colors.line, padding: 20 },
   logoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 26 },
   logoMark: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   logoTxt: { fontSize: 22, fontWeight: '800', color: colors.ink, marginLeft: 10 },
-  navGroup: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#8A98A9', textTransform: 'uppercase', marginBottom: 8, marginLeft: 12 },
+  navGroup: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: colors.label, textTransform: 'uppercase', marginBottom: 8, marginLeft: 12 },
   navItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 12, borderRadius: 10, marginBottom: 2 },
   navItemOn: { backgroundColor: colors.soft },
   navTxt: { marginLeft: 12, fontSize: 15, fontWeight: '600', color: colors.muted },
   prefRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   iconBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 38, minWidth: 38, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.line },
-  patientCard: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FAFBFD' },
+  patientCard: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.subtle },
   patientName: { fontWeight: '700', color: colors.ink, fontSize: 14 },
   patientSub: { fontSize: 12, color: colors.muted },
   signOut: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: colors.line },
+  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20, backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.line },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pageTitle: { fontSize: 24, fontWeight: '800', color: colors.ink },
   pageSub: { fontSize: 14, color: colors.muted, marginTop: 2 },
@@ -272,9 +277,9 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.18)', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, marginRight: 8, marginBottom: 6, minHeight: 36 },
   pillTxt: { color: '#fff', fontWeight: '700', marginLeft: 6, maxWidth: 170 },
-  toast: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.ink, padding: 14, marginHorizontal: 16, marginTop: 12, borderRadius: 12 },
+  toast: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.toast, padding: 14, marginHorizontal: 16, marginTop: 12, borderRadius: 12 },
   toastTxt: { color: '#fff', fontSize: 15, fontWeight: '600', marginLeft: 10, flex: 1 },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line, backgroundColor: '#fff' },
+  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9, minHeight: 56 },
   tabOn: { backgroundColor: colors.soft },
 });

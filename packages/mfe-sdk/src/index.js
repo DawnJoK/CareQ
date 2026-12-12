@@ -5,6 +5,7 @@ import { translate } from './i18n.js';
 
 export * from './i18n.js';
 export * from './platform.js';
+export * from './theme.js';
 export * from './phrases.js';
 export * from './motion.js';
 
@@ -87,11 +88,6 @@ export const useSession = () => useContext(SessionContext);
 /** Translation hook bound to the session language: t('ahead', { n: 3 }) */
 export function useT() { const { lang } = useContext(SessionContext); return (key, vars) => translate(lang, key, vars); }
 
-export const colors = {
-  bg: '#F5F7FA', card: '#FFFFFF', ink: '#0F1F33', muted: '#5B6B7F', primary: '#0A6EBD', primaryDark: '#084F87', primaryInk: '#FFFFFF',
-  ok: '#12805C', okSoft: '#E4F5EE', warn: '#B45309', warnSoft: '#FEF3E2', bad: '#C0362C', badSoft: '#FDECEA',
-  line: '#E3E9F0', soft: '#EAF3FB', teal: '#0E9F8E',
-};
 export const radius = { sm: 10, md: 14, lg: 20 };
 export function useBreakpoint() {
   const { width } = useWindowDimensions();

@@ -79,7 +79,7 @@ export default function QueueMFE() {
                 <View style={{ marginTop: 10 }}><Badge tone={mine.leaveInMinutes > 0 ? 'ok' : 'warn'} icon="walk" label={mine.leaveInMinutes > 0 ? t('leave_in', { m: mine.leaveInMinutes }) : t('come_now')} /></View>
                 <Btn kind="onDark" icon="volume-high" title={t('read_aloud')} onPress={() => {
                   const spoken = speak(`${t('your_token')} ${mine.number}. ${t('ahead', { n: mine.ahead })}. ${t('est_wait', { m: mine.etaMinutes })}`, lang);
-                  setMsg(spoken ? '' : 'No voice for this language is installed on this device, so it cannot be read aloud.');
+                  setMsg(spoken ? '' : 'This browser has no voice for this language. Open CareQ in Microsoft Edge to hear it.');
                 }} />
               </View>
             ) : (
@@ -178,7 +178,7 @@ function BookingCard({ t, onSubmit, away }) {
             const on = reason === r.key;
             return (
               <Pressable key={r.key} onPress={() => setReason(r.key)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                style={{ flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? colors.bad : colors.line, backgroundColor: on ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+                style={{ flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? colors.bad : colors.line, backgroundColor: on ? colors.surface : colors.glass }}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? colors.bad : '#9AA9BA', alignItems: 'center', justifyContent: 'center' }}>
                   {on && <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: colors.bad }} />}
                 </View>

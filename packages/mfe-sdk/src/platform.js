@@ -17,15 +17,39 @@ export const haptic = (kind = 'light') => {
   run().catch(() => {});
 };
 
-/** Read text aloud. Returns false when this device has no voice for the language (web lists its installed voices). */
+// Browsers load their voice list in the background, so ask for it early.
+const synth = !native && typeof window !== 'undefined' ? window.speechSynthesis : null;
+synth?.getVoices();
+
+/** The best voice the browser has for a language: the natural-sounding online ones first (Edge, Chrome). */
+function webVoice(lang) {
+  const matches = synth.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(lang));
+  return matches.find((v) => /natural/i.test(v.name)) ?? matches.find((v) => v.lang.toLowerCase().endsWith('in')) ?? matches[0];
+}
+
+/**
+ * Read text aloud. Returns false when there is no voice for the language (e.g. Chrome has none for Malayalam).
+ * Note: "online" browser voices send the text to the browser vendor to be spoken.
+ */
 export function speak(text, lang = 'en') {
   if (!text) return true;
   const language = LANGS[lang]?.speech ?? 'en-IN';
-  if (!native && lang !== 'en' && typeof window !== 'undefined' && window.speechSynthesis) {
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length && !voices.some((v) => v.lang.toLowerCase().startsWith(lang))) return false;
-  }
-  try { Speech.stop(); Speech.speak(text, { language, rate: 0.9 }); return true; } catch { return false; }
+  try {
+    if (synth) {
+      const voice = webVoice(lang);
+      if (!voice && lang !== 'en' && synth.getVoices().length) return false;
+      const utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = voice?.lang ?? language;
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.9;
+      synth.cancel();
+      synth.speak(utterance);
+      return true;
+    }
+    Speech.stop();
+    Speech.speak(text, { language, rate: 0.9 });
+    return true;
+  } catch { return false; }
 }
 export const stopSpeaking = () => { try { Speech.stop(); } catch { /* ignore */ } };
 

@@ -12,7 +12,7 @@ const PORT = Number(process.env.PORT || 8081);
 const API = process.env.API_PROXY ? new URL(process.env.API_PROXY) : null;
 const isApi = (url) => !!API && /^\/(graphql|ws)(\?|$)/.test(url);
 const target = (req) => ({ hostname: API.hostname, port: API.port || 80, path: req.url, method: req.method, headers: { ...req.headers, host: API.host } });
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.ttf']);
 
 if (!fs.existsSync(path.join(ROOT, 'index.html'))) { console.error('dist-web/ not found. Run: npm run web:build'); process.exit(1); }

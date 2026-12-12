@@ -1,4 +1,5 @@
 // Small, GPU-friendly motion helpers. Everything respects the user's "reduce motion" setting.
+import { colors } from './theme.js';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, AccessibilityInfo, View } from 'react-native';
 
@@ -61,7 +62,7 @@ export function Skeleton({ w = '100%', h = 16, r = 8, style }) {
     loop.start();
     return () => loop.stop();
   }, [v]);
-  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: '#E1E8F0', opacity: v }, style]} />;
+  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: colors.skeleton, opacity: v }, style]} />;
 }
 
 /** Web-only CSS transitions for hover/press polish (ignored on native). */

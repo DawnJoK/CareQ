@@ -129,7 +129,7 @@ function Availability({ q, canManage, act }) {
   return (
     <View style={{ marginTop: 12 }}>
       {current && (
-        <View style={{ backgroundColor: colors.warnSoft, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#F4D7A8' }}>
+        <View style={{ backgroundColor: colors.warnSoft, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.warnLine }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Ionicons name={reasonIcon(current.reason)} size={20} color={colors.warn} />
             <View style={{ flex: 1, marginLeft: 10 }}>
