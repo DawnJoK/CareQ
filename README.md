@@ -7,6 +7,13 @@ CareQ is a cross-platform (web / iOS / Android) patient-care app. Patients see t
 wait estimate**, get **plain-language lab report summaries** the moment results land, and follow a
 **morning / afternoon / night medicine schedule** with refill alerts.
 
+## Live demo
+
+**https://dawnjok.github.io/CareQ/** runs entirely in your browser (no server): the stand-in backend is inside the page, so data is
+fictional, per browser tab, and resets on reload. Its sign-in only illustrates the flow; real authentication and the databases,
+Kafka and CDC are in `services/` and are tested by the **Stack end-to-end** workflow. Demo accounts:
+[`services/common/src/demo-accounts.js`](services/common/src/demo-accounts.js). Rebuild with `npm run demo:build`.
+
 ## Run it
 
 Prerequisites: Docker Desktop, Node 20+.

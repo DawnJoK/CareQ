@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import security from 'eslint-plugin-security';
 
 export default [
-  { ignores: ['dist-web/**', 'tools/deck/**', '**/node_modules/**', '**/dist/**', '**/.expo/**'] },
+  { ignores: ['dist-demo/**', 'dist-web/**', 'tools/deck/**', '**/node_modules/**', '**/dist/**', '**/.expo/**'] },
   js.configs.recommended,
   security.configs.recommended,
   {

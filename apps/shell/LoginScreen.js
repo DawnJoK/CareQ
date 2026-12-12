@@ -69,7 +69,7 @@ export default function LoginScreen({ onLogin, notice }) {
           </View>
         </View>
         </FadeIn>
-        <Text style={s.legal}>Demo build · all data is fictional</Text>
+        <Text style={s.legal}>{process.env.EXPO_PUBLIC_DEMO === '1' ? 'Browser demo · fictional data · changes reset when you reload' : 'Demo build · all data is fictional'}</Text>
       </ScrollView>
     </LinearGradient>
   );

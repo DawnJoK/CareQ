@@ -10,15 +10,24 @@ export * from './motion.js';
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
 
 let authToken = null;
+
+// How requests reach the backend. Swapped out by the browser-only demo (apps/shell/demo-backend.js).
+let transport = {
+  async request(body, token) {
+    const res = await fetch(`${API_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  },
+  socket: () => new WebSocket(API_URL.replace(/^http/, 'ws') + '/ws'),
+};
+export const setTransport = (t) => { transport = t; };
 export const getAuthToken = () => authToken;
 
 export async function gql(query, variables = {}) {
-  const res = await fetch(`${API_URL}/graphql`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
-    body: JSON.stringify({ query, variables }),
-  });
-  const json = await res.json();
+  const json = await transport.request({ query, variables }, authToken);
   if (json.errors?.length) {
     const code = json.errors[0].extensions?.code;
     if (code === 'UNAUTHENTICATED' && authToken) bus.emit('auth:expired');
@@ -40,7 +49,7 @@ export const bus = {
 let ws = null; let boards = []; let retry = 1000; let wanted = false;
 function connect() {
   if (!wanted || !authToken) return;
-  const socket = new WebSocket(API_URL.replace(/^http/, 'ws') + '/ws');
+  const socket = transport.socket();
   ws = socket;
   socket.onopen = () => { retry = 1000; socket.send(JSON.stringify({ type: 'sub', token: authToken, doctorIds: boards })); bus.emit('push:status', 'online'); };
   socket.onmessage = (e) => {

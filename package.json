@@ -18,7 +18,8 @@
     "web:build": "npm --workspace @careq/shell exec -- expo export --platform web --output-dir ../../dist-web",
     "web:serve": "node tools/serve-dist.mjs",
     "web:prod": "npm run web:build && npm run web:serve",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "demo:build": "node tools/build-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.12.0",
