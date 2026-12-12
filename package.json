@@ -25,5 +25,10 @@
     "eslint-plugin-react": "^7.37.0",
     "eslint-plugin-security": "^3.0.1",
     "globals": "^15.11.0"
+  },
+  "overrides": {
+    "@expo/plist": {
+      "@xmldom/xmldom": "^0.8.15"
+    }
   }
 }

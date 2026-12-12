@@ -32,6 +32,8 @@ const staffToken = (code) => login('staff', code, staff(code).password);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'careq-shots-'));
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9333', '--hide-scrollbars', '--no-first-run', '--disable-gpu', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 let targets;
+// Chrome's DevTools endpoint only speaks plain HTTP, and only on this machine (loopback).
+// nosemgrep
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch('http://127.0.0.1:9333/json')).json(); if (targets.length) break; } catch { /* starting */ } await sleep(250); }
 const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
 await new Promise((r) => ws.on('open', r));
