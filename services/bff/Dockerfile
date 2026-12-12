@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:25-alpine
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY .npmrc /app/.npmrc
