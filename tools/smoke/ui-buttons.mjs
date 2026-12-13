@@ -32,6 +32,12 @@ const run = async (code) => {
   return r.result.result.value;
 };
 
+// the value travels as an argument, never as part of the code that runs in the page
+const storeToken = async (value) => {
+  const page = (await cdp('Runtime.evaluate', { expression: 'window' })).result.result.objectId;
+  await cdp('Runtime.callFunctionOn', { objectId: page, functionDeclaration: "function (v) { localStorage.setItem('careq:token', v); }", arguments: [{ value }] });
+};
+
 // ---------- helpers that live in the page ----------
 const HELPERS = `
 window.U = {
@@ -198,7 +204,7 @@ try {
 
     // a browser still signed in as someone the backend no longer knows
     const ghost = signToken({ sub: 999999, role: 'patient', name: 'Nobody' }, { expiresInSec: 60 });
-    await load(); await run(`localStorage.setItem('careq:token', ${JSON.stringify(ghost)}); return true;`); await load(); await sleep(1500); await run(HELPERS);
+    await load(); await storeToken(ghost); await load(); await sleep(1500); await run(HELPERS);
     await check('Old session: sent back to sign-in', "return U.has('Welcome back');");
   }
 

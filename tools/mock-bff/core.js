@@ -8,6 +8,15 @@ import { flagValue, plainSummary } from '../../services/lab-service/src/ranges.j
 import { queueNotification, labNotification, availabilityNotification, emergencyAlert, emergencyRegistered, triageUpdate } from '../../services/stream-processor/src/notify.js';
 import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
 
+// Six random digits, every value equally likely. Web Crypto exists in Node and in the browser, where this also runs.
+// Takes 20 random bits (0..1048575) and draws again if over 999999: reducing with % would favour some PINs.
+function randomPin() {
+  const word = new Uint32Array(1);
+  let n;
+  do { globalThis.crypto.getRandomValues(word); n = word[0] >>> 12; } while (n >= 1_000_000);
+  return String(n).padStart(6, '0');
+}
+
 export function createBackend({ GraphQLError, hashSecret, verifySecret, signToken, verifyToken: _verifyToken, isStaff }) {
   const fail = (code, message) => new GraphQLError(message, { extensions: { code } });
   const TTL = 3600;
@@ -273,8 +282,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const dup = phone && patients.find((p) => p.phone === phone && p.name.toLowerCase() === name.toLowerCase());
         if (dup) throw fail('CONFLICT', `This patient is already registered with card ${dup.cardNumber}.`);
         const id = patients.length + 1;
-        // Web Crypto exists in both Node and the browser, where this stand-in also runs
-        const pin = String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+        const pin = randomPin();
         const p = { id, name, age, phone, cardNumber: `CQ-${1000 + id}`, pinHash: hashSecret(pin) };
         patients.push(p); log(u, 'REGISTER_PATIENT', id);
         return { patient: summary(p), pin };
@@ -283,7 +291,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const u = need(c, 'nurse');
         const p = patients.find((x) => x.id === patientId);
         if (!p) throw fail('BAD_REQUEST', 'Unknown patient');
-        const pin = String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+        const pin = randomPin();
         p.pinHash = hashSecret(pin); fails.delete(`patient:${p.cardNumber.toLowerCase()}`); log(u, 'RESET_PIN', p.id);
         return { patient: summary(p), pin };
       },
