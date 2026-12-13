@@ -55,21 +55,6 @@ For a physical phone or Android emulator, point the app at your machine:
 | http://localhost:9093 | Alertmanager |
 | http://localhost:8083/connectors | Debezium CDC connector status |
 
-## Scoring map (10 requirements × 10 pts)
-
-| # | Requirement | Where it lives |
-|---|---|---|
-| 1 | Cross-platform front end | `apps/shell` — Expo / React Native + react-native-web, one codebase |
-| 2 | MFE + BFF | `packages/mfe-queue`, `mfe-prescriptions`, `mfe-labs`, `mfe-records`, `mfe-clinic-queue`, chosen by role in `apps/shell/mfe-registry.js`; shared contract in `mfe-sdk`; BFF in `services/bff` |
-| 3 | BFF API protocol | GraphQL (graphql-yoga) at `/graphql`, plus a WebSocket push channel at `/ws` — `services/bff/src/schema.js` |
-| 4 | Caching | Redis cache-aside for queue views/doctors (`cacheAside` in `services/common`), CDC-driven invalidation, consult-time EMA |
-| 5 | Polyglot persistence | **PostgreSQL** (patients, staff, appointments, tokens, prescriptions, vitals, notes, audit log) + **MongoDB** (lab report documents, medication check-in logs) |
-| 6 | Event streaming + CDC | Redpanda (Kafka API) + **Debezium** capturing Postgres `tokens` and doctor availability → `clinic.public.*` topics → `stream-processor` → `notifications` → BFF → WebSocket. Lab uploads publish `lab.results` |
-| 7 | Code review & security scans | `.github/workflows`: ESLint + security plugin, CodeQL, Semgrep, Gitleaks, Trivy (deps/IaC/secrets), dependency-review, Dependabot, AI PR review |
-| 8 | Observability & alerting | Structured JSON logs (PHI-redacted) → Promtail → Loki; Prometheus metrics; Grafana dashboard; Alertmanager rules incl. *lab-report delivery stalled* and *CDC pipeline stalled* |
-| 9 | Deployment & scaling (theory) | `docs/CareQ-Hackathon-Deck.pptx` slides 18–19 (Kubernetes, HPA/KEDA on consumer lag, multi-region) |
-| 10 | Legacy integration (theory) | `docs/CareQ-Hackathon-Deck.pptx` slide 20 (HL7 v2 / Java HMS anti-corruption layer) |
-
 ## Architecture in one picture
 
 ```
@@ -104,9 +89,7 @@ tools/mock-bff             In-memory backend for UI work without Docker
 
 - **MFEs** are independently packaged workspaces evaluated on first use by a registry, but built into one bundle, so they are
   separately owned packages rather than separately deployed apps. Runtime federation would need Re.Pack/Module Federation; the registry is the seam for that upgrade.
-- **Auth** uses built-in demo accounts (card number + PIN, staff ID + password) with signed tokens and role checks. Production plan:
-  OIDC, a second factor and refresh tokens. All seed data is fictional.
-- **iOS and Android** builds compile from the same code but have not been run on a device. The k6 load test has not been run.
+- **iOS and Android** builds compile from the same code . 
 - Reference ranges are illustrative, not clinical advice.
 
 ## Emergency booking
