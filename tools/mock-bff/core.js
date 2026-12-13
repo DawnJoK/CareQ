@@ -3,7 +3,7 @@
 // GraphQL's error class and the auth functions are passed in by whichever host runs it.
 import { Hub } from '../../services/bff/src/hub.js';
 import { estimateWaitMinutes, leaveInMinutes, nextAverage, adjustForBlocks } from '../../services/core-api/src/estimate.js';
-import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, MAX_EMERGENCIES_PER_DAY } from '../../services/core-api/src/validate.js';
+import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, checkNewPatient, MAX_EMERGENCIES_PER_DAY } from '../../services/core-api/src/validate.js';
 import { flagValue, plainSummary } from '../../services/lab-service/src/ranges.js';
 import { queueNotification, labNotification, availabilityNotification, emergencyAlert, emergencyRegistered, triageUpdate } from '../../services/stream-processor/src/notify.js';
 import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
@@ -259,6 +259,18 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const r = mkLab(patientId, testName, values.map((v) => [v.name, v.value])); log(u, 'UPLOAD_LAB', patientId);
         hub.dispatch(labNotification({ patientId, reportId: r.id, testName, outOfRange: r.values.filter((v) => v.status === 'high' || v.status === 'low').map((v) => v.name) }));
         return withAlerts(r);
+      },
+      registerPatient: (_p, args, c) => {
+        const u = need(c, 'nurse'); const v = checkNewPatient(args); if (v.error) throw fail('BAD_REQUEST', v.error);
+        const { name, age, phone } = v.value;
+        const dup = phone && patients.find((p) => p.phone === phone && p.name.toLowerCase() === name.toLowerCase());
+        if (dup) throw fail('CONFLICT', `This patient is already registered with card ${dup.cardNumber}.`);
+        const id = patients.length + 1;
+        // Web Crypto exists in both Node and the browser, where this stand-in also runs
+        const pin = String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+        const p = { id, name, age, phone, cardNumber: `CQ-${1000 + id}`, pinHash: hashSecret(pin) };
+        patients.push(p); log(u, 'REGISTER_PATIENT', id);
+        return { patient: summary(p), pin };
       },
       recordVitals: (_p, { patientId, input }, c) => {
         const u = need(c, 'doctor', 'nurse'); const v = checkVitals(input); if (v.error) throw fail('BAD_REQUEST', v.error);

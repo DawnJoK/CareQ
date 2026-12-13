@@ -66,7 +66,7 @@ Taken/missed check-ins are high-write, flexible documents → MongoDB.
 ## Data placement (polyglot)
 | Data | Store | Why |
 |---|---|---|
-| Patients, doctors, appointments, tokens, prescriptions, billing | PostgreSQL | relational integrity, transactions, advisory locks for token numbering, CDC source |
+| Patients, doctors, appointments, tokens, prescriptions | PostgreSQL | relational integrity, transactions, advisory locks for token numbering, CDC source |
 | Lab reports (variable test panels), medication check-in logs | MongoDB | schema-flexible documents, append-heavy |
 | Live queue views, doctor list, consult-time EMA | Redis | sub-ms reads under waiting-room polling; invalidated by CDC |
 

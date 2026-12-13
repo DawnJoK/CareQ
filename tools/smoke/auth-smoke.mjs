@@ -163,6 +163,17 @@ check('second emergency of the day is allowed', (await gql(TAKE, { d: 2, e: 'inj
 check('third emergency of the day is refused (abuse guard)', code(await gql(TAKE, { d: 3, e: 'bleeding' }, p?.token)) === 'TOO_MANY_ATTEMPTS');
 [staffWs, otherWs, ownerWs].forEach((x) => x.sock.close());
 
+// --- patient registration (front desk) ---
+const REG = 'mutation($n:String!,$a:Int!,$ph:String){registerPatient(name:$n,age:$a,phone:$ph){pin patient{id cardNumber}}}';
+const phone = `+91-9${String(Date.now()).slice(-9)}`;
+check('doctor cannot register a patient', code(await gql(REG, { n: 'Meena Pillai', a: 29 }, d?.token)) === 'FORBIDDEN');
+check('patient cannot register a patient', code(await gql(REG, { n: 'Meena Pillai', a: 29 }, p?.token)) === 'FORBIDDEN');
+check('registration with an impossible age is rejected', code(await gql(REG, { n: 'Meena Pillai', a: 500 }, n?.token)) === 'BAD_REQUEST');
+const reg = (await gql(REG, { n: 'Meena Pillai', a: 29, ph: phone }, n?.token)).data?.registerPatient;
+check('nurse registers a new patient and gets a card number and 6-digit PIN', /^CQ-\d{4,}$/.test(reg?.patient.cardNumber ?? '') && /^\d{6}$/.test(reg?.pin ?? ''));
+check('the new patient can sign in with that card and PIN', (await login('patient', reg?.patient.cardNumber ?? '-', reg?.pin ?? '-')).data?.login.user.role === 'patient');
+check('registering the same patient twice is refused', /already registered/.test((await gql(REG, { n: 'meena pillai', a: 29, ph: phone }, n?.token)).errors?.[0]?.message ?? ''));
+
 // --- lockout (last: it locks the target account) ---
 const victim = DEMO_PATIENTS[4];
 for (let i = 0; i < 5; i++) await login('patient', victim.cardNumber, '000000');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, EMERGENCY_REASONS } from './validate.js';
+import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, checkNewPatient, EMERGENCY_REASONS } from './validate.js';
 
 test('vitals: accepts a normal set, rejects out-of-range and inconsistent values', () => {
   assert.deepEqual(checkVitals({ bpSystolic: 120, bpDiastolic: 80, pulse: 70 }).value.pulse, 70);
@@ -57,4 +57,14 @@ test('emergency: only listed reasons are valid, with triage levels', () => {
   assert.ok(checkEmergency('__proto__').error);
   assert.ok(checkEmergency(42).error);
   assert.equal(Object.keys(EMERGENCY_REASONS).length, 10);
+});
+
+test('new patient: name, age and phone are checked', () => {
+  assert.deepEqual(checkNewPatient({ name: '  Meena   Pillai ', age: 29, phone: '' }).value, { name: 'Meena Pillai', age: 29, phone: null });
+  assert.equal(checkNewPatient({ name: 'മീന', age: 0 }).value.name, 'മീന');
+  assert.ok(checkNewPatient({ name: 'A', age: 30 }).error);
+  assert.ok(checkNewPatient({ name: '<script>', age: 30 }).error);
+  assert.ok(checkNewPatient({ name: 'Meena', age: 130 }).error);
+  assert.ok(checkNewPatient({ name: 'Meena' }).error);
+  assert.ok(checkNewPatient({ name: 'Meena', age: 30, phone: 'call me' }).error);
 });

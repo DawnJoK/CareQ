@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
@@ -7,7 +8,7 @@ import {
   DEMO_PATIENTS, DEMO_STAFF,
 } from '@careq/common';
 import { estimateWaitMinutes, leaveInMinutes, adjustForBlocks } from './estimate.js';
-import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, MAX_EMERGENCIES_PER_DAY } from './validate.js';
+import { checkVitals, checkNote, checkPrescription, maskName, checkAvailability, checkExtend, checkEmergency, checkNewPatient, MAX_EMERGENCIES_PER_DAY } from './validate.js';
 
 const log = createLogger('core-api');
 initMetrics('core-api');
@@ -266,6 +267,29 @@ app.get('/patients', requireRole('doctor', 'nurse'), wrap(async (req, res) => {
       WHERE $1 = '' OR name ILIKE '%' || $1 || '%' OR card_number ILIKE '%' || $1 || '%' ORDER BY name LIMIT 20`, [q]);
   await audit(req.user, 'SEARCH_PATIENTS', null, { q });
   res.json(rows);
+}));
+
+// Front desk: a nurse registers a new patient. The PIN is generated here, returned once for the patient card and
+// stored only as a hash, so nobody (including the clinic) can read it back later.
+app.post('/patients', requireRole('nurse'), wrap(async (req, res) => {
+  const { error, value } = checkNewPatient(req.body);
+  if (error) return res.status(400).json({ error });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT pg_advisory_xact_lock(hashtext('register-patient'))");
+    if (value.phone) {
+      const dup = await c.query('SELECT card_number FROM patients WHERE lower(name)=lower($1) AND phone=$2', [value.name, value.phone]);
+      if (dup.rowCount) { await c.query('ROLLBACK'); return res.status(409).json({ error: `This patient is already registered with card ${dup.rows[0].card_number}.` }); }
+    }
+    const id = Number((await c.query("SELECT nextval(pg_get_serial_sequence('patients','id')) AS id")).rows[0].id);
+    const cardNumber = `CQ-${1000 + id}`;
+    const pin = String(randomInt(1_000_000)).padStart(6, '0');
+    await c.query('INSERT INTO patients (id, name, phone, age, card_number, pin_hash) VALUES ($1,$2,$3,$4,$5,$6)', [id, value.name, value.phone, value.age, cardNumber, hashSecret(pin)]);
+    await c.query('COMMIT');
+    await audit(req.user, 'REGISTER_PATIENT', id);
+    res.status(201).json({ patient: { id, name: value.name, age: value.age, cardNumber }, pin });
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }));
 
 app.get('/patients/:id', ownerOrStaff('id'), wrap(async (req, res) => {

@@ -4,6 +4,8 @@ export const typeDefs = /* GraphQL */ `
   type AuthPayload { token: String! expiresAt: String! user: User! }
   type PatientSummary { id: Int! name: String! age: Int cardNumber: String! }
 
+  type NewPatient { patient: PatientSummary! pin: String! }
+
   type QueueEntry {
     tokenId: Int! number: Int! patientId: Int! patientName: String!
     priority: Boolean! emergencyReason: String triageLevel: Int triageStatus: String
@@ -57,6 +59,7 @@ export const typeDefs = /* GraphQL */ `
   type Mutation {
     login(type: String!, id: String!, secret: String!): AuthPayload!
     takeToken(doctorId: Int!, patientId: Int, priority: Boolean = false, emergencyReason: String): MyToken!
+    registerPatient(name: String!, age: Int!, phone: String): NewPatient!
     reviewEmergency(tokenId: Int!, confirm: Boolean!): Boolean!
     advanceQueue(doctorId: Int!): NowServing
     markNoShow(tokenId: Int!): Boolean!

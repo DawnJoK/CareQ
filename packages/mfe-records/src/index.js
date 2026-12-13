@@ -14,7 +14,7 @@ const bpHigh = (v) => v && (v.bpSystolic >= 140 || v.bpDiastolic >= 90);
 const ACTIONS = {
   VIEW_PROFILE: 'viewed your profile', VIEW_PRESCRIPTIONS: 'viewed your prescriptions', VIEW_LABS: 'viewed your lab reports', VIEW_VITALS: 'viewed your vitals',
   VIEW_NOTES: 'viewed your visit notes', VIEW_APPOINTMENTS: 'viewed your appointments', RECORD_VITALS: 'recorded your vitals', ADD_VISIT_NOTE: 'added a visit note',
-  ADD_PRESCRIPTION: 'added a prescription', UPLOAD_LAB: 'uploaded a lab result', REGISTER_WALKIN: 'registered you at the desk', BOOK_APPOINTMENT: 'booked an appointment',
+  ADD_PRESCRIPTION: 'added a prescription', UPLOAD_LAB: 'uploaded a lab result', REGISTER_WALKIN: 'registered you at the desk', REGISTER_PATIENT: 'created your patient record', BOOK_APPOINTMENT: 'booked an appointment',
 };
 
 // ---------- shared blocks ----------
@@ -94,6 +94,9 @@ export function PatientRecord() {
 
 // ---------- clinician: patient search + chart ----------
 export function ClinicianPatients() {
+  const { user } = useSession();
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState(null); // { patient, pin } - shown once, never cached
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -101,12 +104,15 @@ export function ClinicianPatients() {
   useEffect(() => {
     const h = setTimeout(() => gql('query($q:String){searchPatients(q:$q){id name cardNumber age}}', { q }).then((r) => setResults(r.searchPatients)).catch(() => setResults([])), 200);
     return () => clearTimeout(h);
-  }, [q]);
+  }, [q, created]);
 
   return (
     <Page title="Patients" subtitle="Search and update patient charts">
       <Cols ratio={[1, 2.4]}>
         <View>
+          {user.role === 'nurse' && !adding && !created && <Btn icon="person-add" title="Register new patient" onPress={() => setAdding(true)} style={{ marginBottom: 14 }} />}
+          {adding && <RegisterForm onCancel={() => setAdding(false)} onDone={(r) => { setAdding(false); setCreated(r); setSelected(r.patient); setQ(''); }} />}
+          {!!created && <NewCard created={created} onClose={() => setCreated(null)} />}
           <Card>
             <Field label="Find a patient" icon="search" value={q} onChangeText={setQ} placeholder="Name or card number" style={{ marginBottom: 6 }} />
             {results.map((p) => (
@@ -201,6 +207,47 @@ function Chart({ patient }) {
 
 // ---------- forms ----------
 const num = (s) => (String(s).trim() === '' ? undefined : Number(s));
+
+function RegisterForm({ onDone, onCancel }) {
+  const [f, setF] = useState({ name: '', age: '', phone: '' });
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    const age = num(f.age);
+    if (!f.name.trim()) { setError('Enter the full name (letters only, 2 to 80 characters)'); return; }
+    if (!Number.isInteger(age)) { setError('Age must be a whole number from 0 to 120'); return; }
+    setBusy(true); setError('');
+    try {
+      const r = await gql('mutation($n:String!,$a:Int!,$ph:String){registerPatient(name:$n,age:$a,phone:$ph){pin patient{id name cardNumber age}}}', { n: f.name, a: age, ph: f.phone });
+      haptic('success'); onDone(r.registerPatient);
+    } catch (e) { setError(e.message); setBusy(false); }
+  };
+  return (
+    <FormShell title="Register new patient" error={error} busy={busy} onSubmit={submit} submitLabel="Create patient card">
+      <Field label="Full name" value={f.name} onChangeText={set('name')} autoCapitalize="words" maxLength={80} />
+      <Field label="Age" value={f.age} onChangeText={set('age')} keyboardType="number-pad" maxLength={3} />
+      <Field label="Phone (optional)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" maxLength={20} />
+      <Btn compact kind="ghost" title="Cancel" onPress={onCancel} />
+    </FormShell>
+  );
+}
+
+function NewCard({ created, onClose }) {
+  return (
+    <Card tone="ok">
+      <T k="h" style={{ marginBottom: 8 }}>Patient registered</T>
+      <T style={{ fontWeight: '600' }}>{created.patient.name}</T>
+      <T k="label" color={colors.muted} style={{ marginTop: 10 }}>Card number</T>
+      <T k="h">{created.patient.cardNumber}</T>
+      <T k="label" color={colors.muted} style={{ marginTop: 10 }}>Card PIN</T>
+      <T k="h">{created.pin}</T>
+      <T k="small" style={{ marginVertical: 10 }}>Write these on the patient card now. The PIN is not shown again.</T>
+      <Btn compact icon="checkmark" title="Done" onPress={onClose} />
+    </Card>
+  );
+}
+
 
 function FormShell({ title, error, children, onSubmit, submitLabel, busy }) {
   return (

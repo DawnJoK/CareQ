@@ -165,6 +165,9 @@ try {
   await check('Walk-in: emergency chip + Add to queue', "await U.click('Heavy bleeding'); await U.click('Add to queue'); await U.wait(900); return U.has('as an emergency');");
   await check('Nurse: Confirm emergency', "await U.wait(800); await U.click('Confirm emergency'); await U.wait(800); return U.has('Confirmed emergency');");
   await check('Nurse: Not an emergency', "await U.click('Not an emergency'); await U.wait(800); return U.has('moved to the regular queue');");
+  await check('Nurse: register new patient (open and cancel)', "await U.click('Patients'); await U.wait(1200); await U.click('Register new patient'); const a = U.has('Create patient card'); await U.click('Cancel'); return a && !U.has('Create patient card');");
+  await check('Nurse: registration asks for a name', "await U.click('Register new patient'); await U.click('Create patient card'); return U.has('Enter the full name');");
+  await check('Nurse: register new patient shows card and PIN once', "await U.fill('Full name','Meena Pillai'); await U.fill('Age','29'); await U.click('Create patient card'); await U.wait(1500); const a = U.has('Patient registered') && U.has('CQ-10') && U.has('Card PIN'); await U.click('Done'); return a && !U.has('Patient registered') && U.has('Meena Pillai');");
   await check('Nurse: chart is limited (no prescribing)', "await U.click('Patients'); await U.wait(1200); await U.click('Open chart'); await U.wait(1500); return U.has('Record vitals') && !U.has('Prescribe');");
   await signOut();
 

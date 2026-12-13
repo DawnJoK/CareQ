@@ -42,6 +42,17 @@ export function checkPrescription(body = {}) {
   return { value: { medicine, dosage, pills, withFood: body.withFood !== false, ...slots } };
 }
 
+/** Front-desk registration. Letters from any script are allowed (Malayalam and Hindi names included). */
+export function checkNewPatient(body = {}) {
+  const name = String(body.name ?? '').trim().split(' ').filter(Boolean).join(' ');
+  if (name.length < 2 || name.length > 80 || !/^[\p{L}\p{M} .'-]+$/u.test(name)) return { error: 'Enter the full name (letters only, 2 to 80 characters)' };
+  const age = num(body.age, 0, 120, { int: true });
+  if (age.error || age.value === null) return { error: 'Age must be a whole number from 0 to 120' };
+  const phone = String(body.phone ?? '').trim();
+  if (phone && !/^\+?[0-9 -]{7,20}$/.test(phone)) return { error: 'Phone number can contain only digits, spaces, hyphens and a leading +' };
+  return { value: { name, age: age.value, phone: phone || null } };
+}
+
 /** "Sara Thomas" -> "Sara T." (what other patients see in a shared queue). */
 export function maskName(name = '') {
   const [first, ...rest] = String(name).trim().split(/\s+/);
