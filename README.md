@@ -81,8 +81,7 @@ For a physical phone or Android emulator, point the app at your machine:
                                                                   └─────── publishes ───────────► Redpanda
  stream-processor ──► `notifications` topic ──► BFF ──WebSocket──► "3 patients ahead of you" / "Report Ready"
 ```
-Full write-up and diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Slide deck outline: [docs/SLIDES.md](docs/SLIDES.md).
-Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+Full write-up and diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Slide deck: [docs/CareQ-Hackathon-Deck.pptx](docs/CareQ-Hackathon-Deck.pptx).
 
 ## Repo layout
 
