@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, Text, View, ScrollView, Platform, StyleSheet, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, size, useSession, useBreakpoint } from './index.js';
+import { themedStyles } from './theme.js';
 import { localize } from './phrases.js';
 import { FadeIn, Skeleton, smooth } from './motion.js';
 
@@ -188,7 +189,7 @@ export function Segmented({ options, value, onChange }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   btn: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', marginTop: 10, minHeight: 46, borderWidth: 1 },
   btnCompact: { paddingVertical: 8, paddingHorizontal: 12, minHeight: 36, marginTop: 0 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 18, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
@@ -198,4 +199,4 @@ const s = StyleSheet.create({
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 9 },
   segOn: { backgroundColor: colors.segOn, ...Platform.select({ web: { boxShadow: '0 1px 3px rgba(15,31,51,0.12)' }, default: { elevation: 1 } }) },
   badge: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 12, alignSelf: 'flex-start' },
-});
+}));

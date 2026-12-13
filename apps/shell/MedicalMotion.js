@@ -3,17 +3,17 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@careq/mfe-sdk';
+import { colors, themedStyles } from '@careq/mfe-sdk';
 
 const native = Platform.OS !== 'web';
 
 // [icon, left edge as a fraction of the width, size, seconds to cross the screen, starting height 0..1, colour]
 // Kept mostly towards the sides so they are not hidden behind the sign-in card.
 const ITEMS = [
-  ['add', 0.04, 34, 17, 0.10, colors.primary], ['heart', 0.12, 22, 13, 0.55, colors.teal], ['pulse', 0.20, 40, 19, 0.80, colors.primary],
-  ['medkit', 0.28, 24, 15, 0.30, colors.teal], ['fitness', 0.66, 26, 16, 0.70, colors.primary], ['add', 0.74, 22, 12, 0.20, colors.teal],
-  ['heart', 0.83, 36, 18, 0.45, colors.primary], ['medical', 0.91, 28, 14, 0.90, colors.teal], ['pulse', 0.95, 24, 20, 0.05, colors.teal],
-  ['add', 0.45, 18, 21, 0.65, colors.primary],
+  ['add', 0.04, 34, 17, 0.10, 'primary'], ['heart', 0.12, 22, 13, 0.55, 'teal'], ['pulse', 0.20, 40, 19, 0.80, 'primary'],
+  ['medkit', 0.28, 24, 15, 0.30, 'teal'], ['fitness', 0.66, 26, 16, 0.70, 'primary'], ['add', 0.74, 22, 12, 0.20, 'teal'],
+  ['heart', 0.83, 36, 18, 0.45, 'primary'], ['medical', 0.91, 28, 14, 0.90, 'teal'], ['pulse', 0.95, 24, 20, 0.05, 'teal'],
+  ['add', 0.45, 18, 21, 0.65, 'primary'],
 ];
 
 function Floater({ icon, x, size, seconds, phase, color }) {
@@ -50,7 +50,7 @@ function Floater({ icon, x, size, seconds, phase, color }) {
 export function FloatingIcons() {
   return (
     <View style={s.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {ITEMS.map(([icon, x, size, seconds, phase, color], i) => <Floater key={i} icon={icon} x={x} size={size} seconds={seconds} phase={phase} color={color} />)}
+      {ITEMS.map(([icon, x, size, seconds, phase, color], i) => <Floater key={i} icon={icon} x={x} size={size} seconds={seconds} phase={phase} color={colors[color]} />)}
     </View>
   );
 }
@@ -67,7 +67,7 @@ export function Heartbeat({ children }) {
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
   bubble: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.glass },
-});
+}));

@@ -180,6 +180,10 @@ app.post('/tokens', wrap(async (req, res) => {
   const em = checkEmergency(req.body?.emergencyReason);
   if (em.error) return res.status(400).json({ error: em.error });
   const emergency = em.value;
+  // A sign-in can outlive its patient record (for example after the database is recreated).
+  if (!(await pool.query('SELECT 1 FROM patients WHERE id=$1', [patientId])).rowCount) {
+    return isStaff(req.user) ? res.status(400).json({ error: 'Unknown patient' }) : res.status(401).json({ error: 'Please sign in again.' });
+  }
   // Staff can fast-track anyone; a patient only gets priority through a listed emergency reason (which staff then review).
   const makePriority = isStaff(req.user) ? (!!priority || !!emergency) : !!emergency;
   const c = await pool.connect();
@@ -290,6 +294,19 @@ app.post('/patients', requireRole('nurse'), wrap(async (req, res) => {
     await audit(req.user, 'REGISTER_PATIENT', id);
     res.status(201).json({ patient: { id, name: value.name, age: value.age, cardNumber }, pin });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}));
+
+// Forgotten PIN: the old one cannot be read back (only its hash is stored), so a nurse who has checked the patient's
+// identity issues a new one. This also lifts a lockout caused by the forgotten PIN.
+app.post('/patients/:id/reset-pin', requireRole('nurse'), wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Unknown patient' });
+  const pin = String(randomInt(1_000_000)).padStart(6, '0');
+  const { rows } = await pool.query('UPDATE patients SET pin_hash=$1 WHERE id=$2 RETURNING id, name, age, card_number AS "cardNumber"', [hashSecret(pin), id]);
+  if (!rows.length) return res.status(404).json({ error: 'Unknown patient' });
+  await redis.del(`login:fail:patient:${rows[0].cardNumber.toLowerCase()}`).catch(() => {});
+  await audit(req.user, 'RESET_PIN', id);
+  res.json({ patient: rows[0], pin });
 }));
 
 app.get('/patients/:id', ownerOrStaff('id'), wrap(async (req, res) => {

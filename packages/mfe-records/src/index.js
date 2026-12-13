@@ -14,7 +14,7 @@ const bpHigh = (v) => v && (v.bpSystolic >= 140 || v.bpDiastolic >= 90);
 const ACTIONS = {
   VIEW_PROFILE: 'viewed your profile', VIEW_PRESCRIPTIONS: 'viewed your prescriptions', VIEW_LABS: 'viewed your lab reports', VIEW_VITALS: 'viewed your vitals',
   VIEW_NOTES: 'viewed your visit notes', VIEW_APPOINTMENTS: 'viewed your appointments', RECORD_VITALS: 'recorded your vitals', ADD_VISIT_NOTE: 'added a visit note',
-  ADD_PRESCRIPTION: 'added a prescription', UPLOAD_LAB: 'uploaded a lab result', REGISTER_WALKIN: 'registered you at the desk', REGISTER_PATIENT: 'created your patient record', BOOK_APPOINTMENT: 'booked an appointment',
+  ADD_PRESCRIPTION: 'added a prescription', UPLOAD_LAB: 'uploaded a lab result', REGISTER_WALKIN: 'registered you at the desk', REGISTER_PATIENT: 'created your patient record', RESET_PIN: 'reset your card PIN', BOOK_APPOINTMENT: 'booked an appointment',
 };
 
 // ---------- shared blocks ----------
@@ -156,6 +156,7 @@ function Chart({ patient }) {
         </View>
       </Card>
       {!!msg && <Card tone="ok"><T color={colors.ok}>{msg}</T></Card>}
+      {user.role === 'nurse' && <PinReset patient={patient} />}
 
       <Section title="Vitals" action={<Btn compact kind="secondary" icon="add" title="Record vitals" onPress={() => toggle('vitals')} />}>
         {open === 'vitals' && <VitalsForm patientId={patient.id} onDone={done} />}
@@ -233,10 +234,42 @@ function RegisterForm({ onDone, onCancel }) {
   );
 }
 
-function NewCard({ created, onClose }) {
+/** Forgotten PIN: confirm identity, then issue a new one. The old PIN stops working at once. */
+function PinReset({ patient }) {
+  const [step, setStep] = useState('idle');
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const reset = async () => {
+    setStep('busy'); setError('');
+    try {
+      const r = await gql('mutation($p:Int!){resetPatientPin(patientId:$p){pin patient{id name cardNumber age}}}', { p: patient.id });
+      haptic('success'); setResult(r.resetPatientPin);
+    } catch (e) { setError(e.message); }
+    setStep('idle');
+  };
+  if (result) return <NewCard title="New PIN issued" created={result} onClose={() => setResult(null)} />;
+  if (step === 'idle') {
+    return (
+      <View style={{ marginBottom: 14, alignItems: 'flex-start' }}>
+        <Btn compact kind="ghost" icon="key" title="Forgot PIN? Reset it" onPress={() => setStep('confirm')} />
+        {!!error && <T color={colors.bad}>{error}</T>}
+      </View>
+    );
+  }
+  return (
+    <Card tone="warn">
+      <T k="h">Check who is asking first</T>
+      <T style={{ marginTop: 6 }}>Ask for the patient card and a photo ID. The old PIN stops working as soon as you reset it.</T>
+      <Btn icon="key" title="I have checked. Reset PIN" onPress={reset} disabled={step === 'busy'} />
+      <Btn compact kind="ghost" title="Cancel" onPress={() => setStep('idle')} style={{ marginTop: 10 }} />
+    </Card>
+  );
+}
+
+function NewCard({ created, onClose, title = 'Patient registered' }) {
   return (
     <Card tone="ok">
-      <T k="h" style={{ marginBottom: 8 }}>Patient registered</T>
+      <T k="h" style={{ marginBottom: 8 }}>{title}</T>
       <T style={{ fontWeight: '600' }}>{created.patient.name}</T>
       <T k="label" color={colors.muted} style={{ marginTop: 10 }}>Card number</T>
       <T k="h">{created.patient.cardNumber}</T>

@@ -1,5 +1,5 @@
 // Shared contract between the shell and every micro-frontend: API client, push channel, event bus, theme, session.
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useRef, createContext, useContext, useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { translate } from './i18n.js';
 
@@ -79,7 +79,10 @@ export function subscribePush({ doctorIds = [] } = {}) {
   if (!ws) connect(); else if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'sub', token: authToken, doctorIds: boards }));
 }
 export function usePush(filter, handler) {
-  useEffect(() => bus.on('push', (m) => { if (!filter || filter(m)) handler(m); }), []);
+  // subscribe once, but always call the latest filter and handler: they depend on data that arrives after the first render
+  const latest = useRef(null);
+  latest.current = { filter, handler };
+  useEffect(() => bus.on('push', (m) => { const { filter: f, handler: h } = latest.current; if (!f || f(m)) h(m); }), []);
 }
 
 // ---- session + theme (large type + high contrast for elderly patients) ----

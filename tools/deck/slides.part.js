@@ -67,7 +67,14 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 {
   const s = content('Patient portal', null, 'This is what a patient sees. Their token, how many people are ahead, an honest wait estimate, and when to leave home. Text can be enlarged, the app can read the status aloud, and it works in English, Malayalam and Hindi. Other patients show only as first name and initial, so privacy is built in.');
   shot(s, 'patient-queue.png', 0.5, 1.2, { w: 5.9 });
-  bullets(s, ['Live position, estimated wait and "leave home in X min"', 'Read aloud, larger text, English / Malayalam / Hindi', 'Other patients shown as "Sara T." only', 'Live alerts: your turn, doctor delays, report ready'], 6.7, 1.3, 2.9, 3.4, 14);
+  bullets(s, ['Live position, estimated wait and "leave home in X min"', 'Read aloud, larger text, English / Malayalam / Hindi, light or dark', 'Other patients shown as "Sara T." only', 'Live alerts: your turn, doctor delays, report ready'], 6.7, 1.3, 2.9, 3.4, 14);
+}
+
+// 4b ─ Booking by health problem
+{
+  const s = content('Booking starts with the problem', null, 'A patient does not have to know which doctor to see. Booking first asks what is wrong, with the emergency button above everything else. The app then suggests the matching doctors, shows what each one treats, whether they are on a break, and their live waiting list, and the patient chooses. The suggestions are fixed, readable rules, not a diagnosis and not AI.');
+  shot(s, 'crops/booking.png', 0.5, 1.2, { w: 5.7 });
+  bullets(s, ['"What is your health problem?" with emergency first', 'Suggested doctors with speciality and best match', 'Each shows breaks and the live waiting list', 'Fixed rules, not a diagnosis; "not sure" shows every doctor'], 6.45, 1.3, 3.1, 3.6, 14);
 }
 
 // 5 ─ Patient portal: more screens
@@ -101,6 +108,19 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   bullets(s, ['Own queue or assigned doctors only; all audit-logged'], 5.15, 4.7, 4.3, 0.4, 13);
 }
 
+// 6b ─ Front desk: new patients and forgotten PINs
+{
+  const s = content('New patients and forgotten PINs', null, 'Accounts are not self-service. A nurse registers a new patient and the app creates a card number and a PIN, shown once. Only a hash of the PIN is stored, so nobody can read it back. If a patient forgets it, the sign-in screen tells them to visit the desk. The nurse checks the patient card and a photo ID, then issues a new PIN. The old one stops working, any lockout is lifted, and the reset is logged where the patient can see it.');
+  shot(s, 'crops/register.png', 0.5, 1.15, { h: 3.5 });
+  bullets(s, ['Nurse-only registration; PIN generated and shown once', 'Forgot PIN: front desk checks card and photo ID', 'New PIN replaces the old and lifts a lockout', 'Every registration and reset is audit-logged'], 6.0, 1.3, 3.5, 3.3, 14);
+  const steps = ['Patient taps "Forgot your PIN?"', 'Desk checks identity', 'Nurse resets PIN', 'Patient signs in'];
+  steps.forEach((t, i) => {
+    const x = 0.5 + i * 2.3;
+    box(s, x, 4.85, 2.1, 0.5, t, { fill: i === 3 ? TEAL : SOFT, color: i === 3 ? WHITE : NAVY, size: 11, bold: i === 3 });
+    if (i < 3) arrow(s, x + 2.1, 5.1, x + 2.3, 5.1);
+  });
+}
+
 // 7 ─ Doctor availability
 {
   const s = content('When the doctor steps away', null, 'In real life a doctor goes on rounds, takes lunch or is pulled into an emergency. The doctor, or a nurse assigned to that doctor, marks it in two taps: now or scheduled, with a reason and an optional note. Waiting patients immediately see a banner with the reason, the expected return and who updated it, their wait times include the absence, and they get a notification. When the doctor is back they are told again.');
@@ -116,16 +136,16 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 
 // 8 ─ Emergency booking
 {
-  const s = content('Emergency booking, done safely', null, 'A patient can mark a visit as an emergency, but only by choosing one of ten recognised red-flag reasons, ticking a confirmation, and after a clear notice to call 108 if life is in danger. Immediate cases are ranked ahead of urgent ones. The doctor concerned and their assigned nurses get an instant alert and can confirm the emergency or move the patient back to the regular queue. Patients are limited to two emergency requests a day, and other patients only ever see the word priority, never the reason.');
-  shot(s, 'crops/emerg.png', 0.5, 1.15, { h: 3.95 });
-  shot(s, 'crops/staffem.png', 2.6, 1.15, { h: 3.95 });
-  s.addText('Fixed medical reasons, no free text', { x: 5.1, y: 1.2, w: 4.4, h: 0.35, fontSize: 15, bold: true, color: BLUE, margin: 0, isTextBox: true });
-  bullets(s, ['Immediate: chest pain, breathing, stroke, collapse, heavy bleeding, severe allergy', 'Urgent: infant fever, serious injury, pregnancy emergency, blood-sugar crisis', '"Call 108" notice and a confirmation tick', 'That doctor\'s team alerted live: confirm or downgrade', 'Max 2 per patient per day; every decision logged', 'Others see "priority", never the reason'], 5.1, 1.65, 4.4, 3.5, 13);
+  const s = content('Emergency booking, done safely', null, 'The emergency button is the first thing a patient sees when booking, and every doctor is offered, best match first, so nobody is stuck if one is away. A patient can mark a visit as an emergency, but only by choosing one of ten recognised red-flag reasons, ticking a confirmation, and after a clear notice to call 108 if life is in danger. Immediate cases are ranked ahead of urgent ones. The doctor concerned and their assigned nurses get an instant alert and can confirm the emergency or move the patient back to the regular queue. Patients are limited to two emergency requests a day, and other patients only ever see the word priority, never the reason.');
+  shot(s, 'crops/emerg.png', 0.4, 1.15, { h: 3.9 });
+  shot(s, 'crops/staffem.png', 3.95, 1.15, { h: 3.9 });
+  s.addText('Fixed medical reasons, no free text', { x: 6.3, y: 1.2, w: 3.4, h: 0.35, fontSize: 15, bold: true, color: BLUE, margin: 0, isTextBox: true });
+  bullets(s, ['Immediate: chest pain, breathing, stroke, collapse, heavy bleeding, severe allergy', 'Urgent: infant fever, serious injury, pregnancy emergency, blood-sugar crisis', '"Call 108" notice and a confirmation tick', 'That doctor\'s team alerted live: confirm or downgrade', 'Every doctor offered, best match first', 'Max 2 per patient per day; every decision logged', 'Others see "priority", never the reason'], 6.3, 1.65, 3.35, 3.6, 12);
 }
 
 // 9 ─ Front end
 {
-  const s = content('One codebase, role-based micro-frontends', 'Req 1 · 2', 'The shell is an Expo React Native app using react-native-web, so web, iOS and Android come from one codebase. After login it shows only the micro-frontends for the user role. Each section is its own package and talks to the others only through a small SDK, so it can be owned and built separately. Screen transitions are GPU-friendly and respect reduced-motion settings, screens use skeletons and a stale-while-revalidate cache, and the production build paints in about 130 milliseconds on localhost.');
+  const s = content('One codebase, role-based micro-frontends', 'Req 1 · 2', 'The shell is an Expo React Native app using react-native-web, so web, iOS and Android come from one codebase. After login it shows only the micro-frontends for the user role. Each section is its own package and talks to the others only through a small SDK, so it can be owned and built separately. Screen transitions are GPU-friendly and respect reduced-motion settings, screens use skeletons and a stale-while-revalidate cache, and the production build paints in under 150 milliseconds on localhost.');
   box(s, 0.5, 1.25, 4.6, 0.7, 'Shell (Expo): login, role-based navigation, toasts', { fill: BLUE, color: WHITE, bold: true, size: 13 });
   [['Queue', 'patient'], ['Medicines', 'patient'], ['Labs', 'patient'], ['Records', 'both'], ['Clinic queue', 'staff']].forEach(([a, b], i) => {
     const x = 0.5 + (i % 3) * 1.55; const y = 2.3 + Math.floor(i / 3) * 0.95;
@@ -133,7 +153,7 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
   });
   arrow(s, 2.8, 1.95, 2.8, 2.3);
   box(s, 0.5, 4.3, 4.6, 0.65, 'mfe-sdk: GraphQL client · auth · WebSocket push · motion · UI kit', { fill: BG, line: LINE, size: 12 });
-  bullets(s, ['React Native + react-native-web: web, iOS, Android from one codebase', 'Role-based registry: patient and clinician see different MFEs', 'MFEs share only the SDK; no MFE imports another', 'Smooth transitions, skeleton loading, instant revisits', 'Accessibility: text size, read aloud, EN / ML / HI, dark mode'], 5.4, 1.3, 4.2, 3.7, 13);
+  bullets(s, ['One codebase: run on web and an Android phone; iOS builds, not yet run on a device', 'Role-based registry: patient and clinician see different MFEs', 'MFEs share only the SDK; no MFE imports another', 'Smooth transitions, skeleton loading, instant revisits', 'Accessibility: text size, read aloud, EN / ML / HI, dark mode'], 5.4, 1.3, 4.2, 3.7, 13);
 }
 
 // 10 ─ BFF
@@ -200,22 +220,22 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 {
   const s = content('Secure sign-in and role-based access', null, 'Patients sign in with their card number and a separate card PIN. Using the card number alone would be weak because it is printed and shared. Doctors and nurses use a staff ID and password. Secrets are hashed with scrypt, sessions are signed tokens that expire, and five wrong attempts lock the account. Every service checks the token and the role, so hiding a button is never the only protection. Every clinician read or write is audit-logged and patients can see who looked at their record.');
   const Y = '✓';
-  const rows = [['Action', 'Patient', 'Nurse', 'Doctor'], ['Own queue, medicines, labs, record', Y, '', ''], ['Join queue / emergency booking', Y, '', ''], ['Call next, no-show', '', 'assigned doctors', 'own queue'], ['Register walk-ins', '', 'assigned doctors', ''], ['Open any patient chart', '', Y, Y], ['Vitals and lab entry', '', Y, Y], ['Notes and prescriptions', '', '', Y], ['Doctor away / back', '', 'assigned doctors', 'self'], ['Who viewed my record', Y, '', Y]];
+  const rows = [['Action', 'Patient', 'Nurse', 'Doctor'], ['Own queue, medicines, labs, record', Y, '', ''], ['Join queue / emergency booking', Y, '', ''], ['Call next, no-show', '', 'assigned doctors', 'own queue'], ['Register walk-ins', '', 'assigned doctors', ''], ['New patients, PIN reset', '', Y, ''], ['Open any patient chart', '', Y, Y], ['Vitals and lab entry', '', Y, Y], ['Notes and prescriptions', '', '', Y], ['Doctor away / back', '', 'assigned doctors', 'self'], ['Who viewed my record', Y, '', Y]];
   s.addTable(rows.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, color: i === 0 ? WHITE : NAVY, fill: { color: i === 0 ? NAVY : i % 2 ? WHITE : BG }, fontSize: 11, align: j === 0 ? 'left' : 'center' } }))),
-    { x: 0.5, y: 1.25, w: 5.6, colW: [2.6, 0.8, 1.2, 1.0], rowH: 0.36, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
+    { x: 0.5, y: 1.25, w: 5.6, colW: [2.6, 0.8, 1.2, 1.0], rowH: 0.33, border: { type: 'solid', color: LINE, pt: 0.75 }, margin: [0, 0.08, 0, 0.08], valign: 'middle' });
   bullets(s, ['Patient: card number + PIN; staff: ID + password', 'scrypt hashes, signed expiring tokens, lockout after 5 tries', 'Every service re-checks role and ownership', 'Audit log of every clinician read and write', 'Other patients shown as "Sara T."'], 6.4, 1.3, 3.2, 3.6, 13);
 }
 
 // 14 ─ Code review & security scans
 {
-  const s = content('Automated review and security scans', 'Req 7', 'Every pull request runs ESLint with security rules, unit tests, CodeQL, Semgrep, Gitleaks, Trivy for dependencies and infrastructure misconfiguration, and dependency review. An AI review comment is wired in and runs once an API key is configured. Dependabot keeps dependencies current. On every push to main the full stack is started with real databases and 68 sign-in, permission, availability, emergency and notification checks are run against it. A separate script clicks every button in a browser, 71 checks.');
+  const s = content('Automated review and security scans', 'Req 7', 'Every pull request runs ESLint with security rules, unit tests, CodeQL, Semgrep, Gitleaks, Trivy for dependencies and infrastructure misconfiguration, and dependency review. An AI review comment is wired in and runs once an API key is configured. Dependabot keeps dependencies current. On every push to main the full stack is started with real databases and 82 sign-in, permission, availability, emergency and notification checks are run against it. A separate script clicks every button in a browser, 87 checks.');
   const stages = ['Pull request', 'ESLint +\nsecurity rules', 'Unit tests', 'CodeQL\nSemgrep', 'Gitleaks\nTrivy', 'AI review\n(needs key)', 'Merge'];
   stages.forEach((t, i) => {
     const x = 0.5 + i * 1.3;
     s.addShape(S.chevron, { x, y: 1.35, w: 1.35, h: 0.95, fill: { color: i === 0 || i === 6 ? NAVY : i % 2 ? BLUE : TEAL }, line: { color: WHITE } });
     s.addText(t, { x: x + 0.34, y: 1.35, w: 0.86, h: 0.95, align: 'center', valign: 'middle', fontSize: 9, bold: true, color: WHITE, margin: 0, isTextBox: true });
   });
-  [['Code quality', 'ESLint, 38 unit tests, pull request checks'], ['Vulnerabilities', 'CodeQL, Semgrep, Trivy, Dependabot'], ['Secrets', 'Gitleaks + Trivy secret scan'], ['Behaviour', '68 checks on the real stack; 71 button checks in a browser']].forEach(([h, d], i) => {
+  [['Code quality', 'ESLint, 39 unit tests, pull request checks'], ['Vulnerabilities', 'CodeQL, Semgrep, Trivy, Dependabot'], ['Secrets', 'Gitleaks + Trivy secret scan'], ['Behaviour', '82 checks on the real stack; 87 button checks in a browser']].forEach(([h, d], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 2.8 + Math.floor(i / 2) * 1.15;
     box(s, x, y, 4.4, 0.95, '', { fill: BG, line: LINE });
     s.addText([{ text: h, options: { bold: true, fontSize: 15, color: BLUE, breakLine: true } }, { text: d, options: { fontSize: 13, color: NAVY } }], { x: x + 0.2, y, w: 4.0, h: 0.95, valign: 'middle', margin: 0, isTextBox: true });
@@ -290,8 +310,8 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
 
 // 19 ─ Performance & quality
 {
-  const s = content('Speed, quality and scaling targets', null, 'These first four numbers are measured. The site is served from a minified, brotli-compressed production build and first paint on localhost is about 130 milliseconds. There are 38 unit tests, 68 end-to-end rule checks and 71 button checks, all passing. The lower section lists the design targets for peak load: a k6 script is included and I will replace these with measured results.');
-  [['~130 ms', 'first paint (production build, localhost)'], ['~300 KB', 'JavaScript over the wire (brotli), fonts and images extra'], ['38+68+71', 'unit tests, rule checks and button checks'], ['10', 'requirements: 8 built, 2 designed']].forEach(([big, small], i) => {
+  const s = content('Speed, quality and scaling targets', null, 'These first four numbers are measured. The site is served from a minified, brotli-compressed production build and first paint on localhost is under 150 milliseconds. There are 39 unit tests, 82 end-to-end rule checks and 87 button checks, all passing. The lower section lists the design targets for peak load: a k6 script is included and I will replace these with measured results.');
+  [['<150 ms', 'first paint (production build, localhost)'], ['~300 KB', 'JavaScript over the wire (brotli), fonts and images extra'], ['39+82+87', 'unit tests, rule checks and button checks'], ['10', 'requirements: 8 built, 2 designed']].forEach(([big, small], i) => {
     const x = 0.5 + i * 2.3;
     s.addShape(S.roundRect, { x, y: 1.25, w: 2.1, h: 1.7, fill: { color: BG }, line: { color: LINE }, rectRadius: 0.08 });
     s.addText(big, { x, y: 1.35, w: 2.1, h: 0.8, align: 'center', valign: 'middle', fontSize: big.length > 6 ? 24 : 32, bold: true, color: BLUE, fontFace: 'Cambria', margin: 0, isTextBox: true });
@@ -312,11 +332,12 @@ const caption = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.3, fontSize: 12,
     { text: 'Second factor (SMS / TOTP), refresh tokens, per-field encryption', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'FHIR facade on top of the HL7 integration', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'Let patients cancel a token or booking; confirm or undo a no-show', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
+    { text: 'Self-service PIN reset by SMS code', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'Appointment slots, billing, SMS and voice reminders', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
     { text: 'Agentic features: queue concierge, auto-rebooking when a doctor runs late', options: { bullet: true } },
-  ], { x: 0.7, y: 2.65, w: 8.6, h: 1.75, fontSize: 15, color: 'F8CEE0', valign: 'top', margin: 0, isTextBox: true });
-  s.addText('github.com/DawnJoK/CareQ  ·  dawnjok.github.io/CareQ', { x: 0.7, y: 4.5, w: 8.6, h: 0.35, fontSize: 13, color: 'E9A8C4', margin: 0, isTextBox: true });
-  s.addText('Thank you. Live demo next.', { x: 0.7, y: 4.95, w: 8.6, h: 0.45, fontSize: 18, bold: true, color: WHITE, margin: 0, isTextBox: true });
+  ], { x: 0.7, y: 2.45, w: 8.6, h: 2.05, fontSize: 14, color: 'F8CEE0', valign: 'top', margin: 0, isTextBox: true });
+  s.addText('github.com/DawnJoK/CareQ  ·  dawnjok.github.io/CareQ', { x: 0.7, y: 4.65, w: 8.6, h: 0.3, fontSize: 13, color: 'E9A8C4', margin: 0, isTextBox: true });
+  s.addText('Thank you. Live demo next.', { x: 0.7, y: 5.05, w: 8.6, h: 0.4, fontSize: 18, bold: true, color: WHITE, margin: 0, isTextBox: true });
 }
 
 const out = path.resolve(__dirname, '../../docs/CareQ-Hackathon-Deck.pptx');

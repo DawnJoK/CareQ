@@ -60,6 +60,7 @@ export const typeDefs = /* GraphQL */ `
     login(type: String!, id: String!, secret: String!): AuthPayload!
     takeToken(doctorId: Int!, patientId: Int, priority: Boolean = false, emergencyReason: String): MyToken!
     registerPatient(name: String!, age: Int!, phone: String): NewPatient!
+    resetPatientPin(patientId: Int!): NewPatient!
     reviewEmergency(tokenId: Int!, confirm: Boolean!): Boolean!
     advanceQueue(doctorId: Int!): NowServing
     markNoShow(tokenId: Int!): Boolean!

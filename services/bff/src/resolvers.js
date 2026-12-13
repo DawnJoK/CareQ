@@ -64,6 +64,7 @@ export const resolvers = {
     checkInMedication: async (_p, args, { auth }) => (await call(LAB, '/checkins', { method: 'POST', body: args, auth })).ok,
     uploadLabReport: async (_p, args, { auth }) => withAlerts(await call(LAB, '/reports', { method: 'POST', body: args, auth })),
     registerPatient: (_p, args, { auth }) => call(CORE, '/patients', { method: 'POST', body: args, auth }),
+    resetPatientPin: (_p, { patientId }, { auth }) => call(CORE, `/patients/${patientId}/reset-pin`, { method: 'POST', auth }),
     recordVitals: async (_p, { patientId, input }, { auth }) => (await call(CORE, `/patients/${patientId}/vitals`, { method: 'POST', body: input, auth })).ok,
     addVisitNote: async (_p, { patientId, note }, { auth }) => (await call(CORE, `/patients/${patientId}/notes`, { method: 'POST', body: { note }, auth })).ok,
     setAvailability: (_p, { doctorId, ...body }, { auth }) => call(CORE, `/doctors/${doctorId}/availability`, { method: 'POST', body, auth }),

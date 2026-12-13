@@ -72,7 +72,13 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
   const log = (user, action, patientId = null) => audit.unshift({ at: new Date().toISOString(), actorRole: user?.role ?? 'anonymous', actor: user?.name ?? 'System', action, patientId });
 
   // ---------- authz helpers ----------
-  const authed = (ctx) => { if (!ctx.user) throw fail('UNAUTHENTICATED', 'Please sign in again.'); return ctx.user; };
+  // Data here lives in memory, so after a restart (or a reload of the hosted demo) a browser can still hold a sign-in for a
+  // patient who no longer exists - or whose number now belongs to someone else. Such a session is over.
+  const authed = (ctx) => {
+    const u = ctx.user;
+    if (!u || (u.role === 'patient' && !patients.some((p) => p.id === u.sub && p.name === u.name))) throw fail('UNAUTHENTICATED', 'Please sign in again.');
+    return u;
+  };
   const need = (ctx, ...roles) => { const u = authed(ctx); if (!roles.includes(u.role)) throw fail('FORBIDDEN', 'You do not have permission to do that.'); return u; };
   const own = (ctx, patientId) => {
     const u = authed(ctx);
@@ -199,6 +205,7 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const u = authed(c);
         let pid = patientId;
         if (u.role === 'patient') { if (patientId && patientId !== u.sub) throw fail('FORBIDDEN', 'You do not have permission to do that.'); pid = u.sub; } else { need(c, 'nurse'); owns(u, doctorId); }
+        if (!patients.some((p) => p.id === pid)) throw fail('BAD_REQUEST', 'Unknown patient');
         if (tokens.some((t) => t.doctorId === doctorId && t.patientId === pid && ['waiting', 'in_consult'].includes(t.status))) throw fail('BAD_REQUEST', 'already in queue');
         const em = checkEmergency(emergencyReason); if (em.error) throw fail('BAD_REQUEST', em.error);
         if (em.value && !isStaff(u)) {
@@ -270,6 +277,14 @@ export function createBackend({ GraphQLError, hashSecret, verifySecret, signToke
         const pin = String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
         const p = { id, name, age, phone, cardNumber: `CQ-${1000 + id}`, pinHash: hashSecret(pin) };
         patients.push(p); log(u, 'REGISTER_PATIENT', id);
+        return { patient: summary(p), pin };
+      },
+      resetPatientPin: (_p, { patientId }, c) => {
+        const u = need(c, 'nurse');
+        const p = patients.find((x) => x.id === patientId);
+        if (!p) throw fail('BAD_REQUEST', 'Unknown patient');
+        const pin = String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+        p.pinHash = hashSecret(pin); fails.delete(`patient:${p.cardNumber.toLowerCase()}`); log(u, 'RESET_PIN', p.id);
         return { patient: summary(p), pin };
       },
       recordVitals: (_p, { patientId, input }, c) => {

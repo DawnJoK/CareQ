@@ -7,24 +7,26 @@ then go to the live demo (see DEMO_SCRIPT.md). Diagrams below are Mermaid — pa
 2. **The problem and the product**
 3. **System architecture**
 4. **Patient portal**
-5. **Medicines, labs and my record**
-6. **Built for every patient (languages, voice, dark mode)**
-7. **Doctor and nurse portal**
-8. **When the doctor steps away**
-9. **Emergency booking, done safely**
-10. **One codebase, role-based micro-frontends (Req 1, 2)**
-11. **Backend for Frontend (Req 3)**
-12. **Polyglot data and caching (Req 4, 5)**
-13. **Real data in real databases (Req 5)**
-14. **Event streaming and CDC (Req 6)**
-15. **Secure sign-in and role-based access**
-16. **Automated review and security scans (Req 7)**
-17. **Observability and alerting (Req 8)**
-18. **Deployment and auto-scaling (Req 9)**
-19. **Multi-region high availability (Req 9)**
-20. **Legacy hospital integration (Req 10)**
-21. **Speed, quality and scaling targets**
-22. **What comes next**
+5. **Booking starts with the problem**
+6. **Medicines, labs and my record**
+7. **Built for every patient (languages, voice, dark mode)**
+8. **Doctor and nurse portal**
+9. **New patients and forgotten PINs**
+10. **When the doctor steps away**
+11. **Emergency booking, done safely**
+12. **One codebase, role-based micro-frontends (Req 1, 2)**
+13. **Backend for Frontend (Req 3)**
+14. **Polyglot data and caching (Req 4, 5)**
+15. **Real data in real databases (Req 5)**
+16. **Event streaming and CDC (Req 6)**
+17. **Secure sign-in and role-based access**
+18. **Automated review and security scans (Req 7)**
+19. **Observability and alerting (Req 8)**
+20. **Deployment and auto-scaling (Req 9)**
+21. **Multi-region high availability (Req 9)**
+22. **Legacy hospital integration (Req 10)**
+23. **Speed, quality and scaling targets**
+24. **What comes next**
 
 The deck is generated: `cd tools/deck && npm install && node capture.mjs && python crop.py && python assemble.py && npm run build`
 (capture.mjs needs the backend on :4000, the site on :8081 and Chrome; it refreshes the screenshots in `tools/deck/shots/`).

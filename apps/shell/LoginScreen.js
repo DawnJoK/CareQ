@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Platform, ImageBackground, Pressable, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, FadeIn, canToggleTheme, toggleTheme, useTheme } from '@careq/mfe-sdk';
+import { colors, radius, FadeIn, canToggleTheme, toggleTheme, useTheme, themedStyles } from '@careq/mfe-sdk';
 import { Btn, Field, Segmented, shadow } from '@careq/mfe-sdk/src/ui.js';
 import { FloatingIcons, Heartbeat } from './MedicalMotion';
 
@@ -23,6 +23,7 @@ export default function LoginScreen({ onLogin, notice }) {
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [forgot, setForgot] = useState(false);
   const patient = type === 'patient';
   const { width, height } = useWindowDimensions();
   const dark = useTheme() === 'dark';
@@ -81,6 +82,17 @@ export default function LoginScreen({ onLogin, notice }) {
 
           <Btn title={busy ? 'Signing in…' : 'Sign in'} icon="log-in" onPress={submit} disabled={busy || !id || !secret} />
 
+          {patient && (
+            <Pressable onPress={() => setForgot((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: forgot }} style={s.forgot}>
+              <Text style={s.forgotTxt}>Forgot your PIN?</Text>
+            </Pressable>
+          )}
+          {patient && forgot && (
+            <View style={[s.msg, s.msgInfo]}>
+              <Ionicons name="key" size={18} color={colors.primary} />
+              <Text style={[s.msgTxt, { color: colors.primary }]}>Take your patient card and a photo ID to the front desk. A nurse will give you a new PIN.</Text>
+            </View>
+          )}
           <View style={s.foot}>
             <Ionicons name="shield-checkmark" size={16} color={colors.muted} />
             <Text style={s.footTxt}>Your access is protected and recorded. Locks after 5 wrong attempts.</Text>
@@ -93,7 +105,7 @@ export default function LoginScreen({ onLogin, notice }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   themeBtn: { position: 'absolute', top: 16, right: 16, zIndex: 2, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.glass },
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   brand: { flexDirection: 'row', alignItems: 'center', marginBottom: 22 },
@@ -110,7 +122,9 @@ const s = StyleSheet.create({
   msg: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 10, marginTop: 4 },
   msgBad: { backgroundColor: colors.badSoft }, msgInfo: { backgroundColor: colors.soft },
   msgTxt: { marginLeft: 8, flex: 1, fontSize: 14, fontWeight: '600' },
+  forgot: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
+  forgotTxt: { color: colors.primary, fontWeight: '700', fontSize: 14 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 16, justifyContent: 'center' },
   footTxt: { marginLeft: 6, fontSize: 12, color: colors.muted, flex: 1 },
   legal: { marginTop: 18, color: colors.ink, fontSize: 12, fontWeight: '600', backgroundColor: colors.glass, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12, overflow: 'hidden' },
-});
+}));

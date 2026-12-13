@@ -5,7 +5,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DEMO_PATIENTS } from '../../services/common/src/demo-accounts.js';
+import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
+import { signToken } from '../../services/common/src/auth.js';
 
 const SITE = process.env.SITE || 'http://localhost:8081';
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
@@ -78,6 +79,7 @@ try {
   await check('Sign-in: dark mode switch', "const a = document.documentElement.dataset.theme; await U.label(a === 'dark' ? 'Light mode' : 'Dark mode'); const b = document.documentElement.dataset.theme; await U.label(b === 'dark' ? 'Light mode' : 'Dark mode'); return a !== b && document.documentElement.dataset.theme === a;");
   await check('Sign-in: Doctor / Nurse tab', "await U.click('Doctor / Nurse'); return U.has('Staff ID');");
   await check('Sign-in: Patient tab', "await U.click('Patient'); return U.has('Card number');");
+  await check('Sign-in: Forgot your PIN', "await U.click('Forgot your PIN?'); const a = U.has('front desk'); await U.click('Forgot your PIN?'); return a && !U.has('front desk');");
   await check('Sign-in: wrong PIN shows a message', "await U.fill('Card number','CQ-1002'); await U.fill('Card PIN','000000'); await U.click('Sign in'); await U.wait(800); return U.has('Invalid ID or secret');");
 
   // ================= patient =================
@@ -87,11 +89,15 @@ try {
   await check('Text size button enlarges text', "const a = U.fontOf('Waiting list') || U.fontOf('Queue'); await U.label('Text size'); const b = U.fontOf('Waiting list') || U.fontOf('Queue'); await U.label('Text size'); await U.label('Text size'); return b > a;");
   await check('Voice alerts button on', "await U.label('Voice alerts'); return U.has('Voice alerts on') || U.has('voice');");
   await check('Voice alerts button off', "await U.label('Voice alerts'); return U.has('Voice alerts off');");
-  await check('Queue: doctor chips switch doctor', "await U.click('Dr. Vikram Nair · Cardiology'); const a = U.has('Room 204'); await U.click('Dr. Meera Iyer · Diabetology'); const b = U.has('Room 112'); await U.click('Dr. Anita Rao · General Medicine'); return a && b && U.has('Room 101');");
-  await check('Queue: Emergency / Routine toggle', "await U.click('Emergency'); const a = U.has('What is the emergency?'); await U.click('Routine visit'); return a && !U.has('What is the emergency?');");
-  await check('Queue: Get my token', "await U.click('Get my token for this doctor'); return U.has('Your token');");
+  await check('Queue: asks for the health problem, emergency first', "return U.has('What is your health problem?') && U.has('This is an emergency') && !U.has('Suggested doctors');");
+  await check('Queue: a heart problem suggests two doctors', "await U.click('Chest discomfort or fast heartbeat'); await U.wait(900); return U.has('Dr. Vikram Nair') && U.has('Dr. Anita Rao') && !U.has('Dr. Meera Iyer') && U.has('Best match');");
+  await check('Queue: a sugar problem suggests the diabetologist', "await U.click('Diabetes or blood sugar'); await U.wait(900); return U.has('Dr. Meera Iyer') && !U.has('Dr. Vikram Nair');");
+  await check('Queue: not sure shows every doctor and queue', "await U.click('General check-up or not sure'); await U.wait(900); return U.has('Room 101') && U.has('Room 204') && U.has('Room 112') && U.has('Waiting list');");
+  await check('Queue: emergency view and back', "await U.click('This is an emergency'); const a = U.has('What is the emergency?') && U.has('108'); await U.click('Not an emergency? Go back'); return a && U.has('What is your health problem?');");
+  await check('Queue: get a token with a suggested doctor', "await U.click('Fever, cold or cough'); await U.wait(900); await U.click('Get my token for this doctor'); await U.wait(900); return U.has('Your token');");
   await check('Queue: Read aloud', "return await U.click('Read aloud');");
-  await check('Queue: emergency reason + confirm + join', "await U.click('Dr. Vikram Nair · Cardiology'); await U.click('Emergency'); await U.click('Stroke signs'); await U.click('I confirm this is an emergency. The care team will review my request.'); await U.click('Join queue as emergency'); await U.wait(800); return U.has('reviewing your emergency');");
+  await check('Queue: book another and go back', "await U.click('Book another visit'); const a = U.has('What is your health problem?'); await U.click('Back to my token'); return a && U.has('Your token');");
+  await check('Queue: emergency reason, doctor, confirm and join', "await U.click('Book another visit'); await U.click('This is an emergency'); await U.click('Chest pain or pressure'); await U.wait(900); await U.click('I confirm this is an emergency. The care team will review my request.'); await U.click('Join queue as emergency'); await U.wait(1200); return U.has('reviewing your emergency');");
   await check('Medicines tab', "await U.click('Medicines'); await U.wait(700); return U.has('Refill soon');");
   await check('Medicines: I took it', "await U.click('I took it'); await U.wait(500); return U.has('Taken today');");
   await check('Medicines: Remind me on this device', "await U.click('Remind me on this device'); await U.wait(800); return U.has('Reminders set for');");
@@ -168,8 +174,33 @@ try {
   await check('Nurse: register new patient (open and cancel)', "await U.click('Patients'); await U.wait(1200); await U.click('Register new patient'); const a = U.has('Create patient card'); await U.click('Cancel'); return a && !U.has('Create patient card');");
   await check('Nurse: registration asks for a name', "await U.click('Register new patient'); await U.click('Create patient card'); return U.has('Enter the full name');");
   await check('Nurse: register new patient shows card and PIN once', "await U.fill('Full name','Meena Pillai'); await U.fill('Age','29'); await U.click('Create patient card'); await U.wait(1500); const a = U.has('Patient registered') && U.has('CQ-10') && U.has('Card PIN'); await U.click('Done'); return a && !U.has('Patient registered') && U.has('Meena Pillai');");
+  await check('Nurse: reset a forgotten PIN', "await U.click('Patients'); await U.wait(1200); await U.click('Open chart'); await U.wait(1500); await U.click('Forgot PIN? Reset it'); const a = U.has('Check who is asking first'); await U.click('Cancel'); await U.click('Forgot PIN? Reset it'); await U.click('I have checked. Reset PIN'); await U.wait(900); const b = U.has('New PIN issued'); await U.click('Done'); return a && b && !U.has('New PIN issued');");
   await check('Nurse: chart is limited (no prescribing)', "await U.click('Patients'); await U.wait(1200); await U.click('Open chart'); await U.wait(1500); return U.has('Record vitals') && !U.has('Prescribe');");
   await signOut();
+
+  // ================= a brand new patient, from registration to being seen =================
+  {
+    const call = async (query, variables, token) => (await (await fetch(process.env.API || 'http://localhost:4000/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ query, variables }) })).json()).data;
+    const staff = async (code) => (await call('mutation($i:String!,$s:String!){login(type:"staff",id:$i,secret:$s){token}}', { i: code, s: DEMO_STAFF.find((x) => x.code === code).password })).login.token;
+    const nurse = await staff('nurse.joy');
+    const reg = (await call('mutation{registerPatient(name:"Kiran Das",age:40){pin patient{id cardNumber}}}', {}, nurse)).registerPatient;
+    await load(); await signIn('Patient', reg.patient.cardNumber, reg.pin);
+    await check('New patient: signs in and is asked for the problem', "return U.has('Hello, Kiran') && U.has('What is your health problem?');");
+    await check('New patient: empty medicines, labs and record open', "const ok = []; for (const [t, w] of [['Medicines','Medicines'],['Lab reports','Lab reports'],['My record','No vitals recorded yet']]) { await U.click(t); await U.wait(900); ok.push(U.has(w) && !U.has('failed to load') && !U.has('Cannot read')); } await U.click('Queue'); await U.wait(900); return ok.every(Boolean);");
+    await check('New patient: books with the diabetologist', "await U.click('Diabetes or blood sugar'); await U.wait(900); await U.click('Get my token for this doctor'); await U.wait(1200); return U.has('Your token') && !U.has('Cannot read');");
+    const drIyer = await staff('dr.iyer');
+    await call('mutation{advanceQueue(doctorId:3){number}}', {}, drIyer);
+    await check('New patient: screen says it is their turn', "await U.wait(1500); return U.has(\"It's your turn\");");
+    await call('mutation{advanceQueue(doctorId:3){number}}', {}, drIyer);
+    await check('New patient: screen moves on after the visit', "await U.wait(1800); return !U.has(\"It's your turn. Please\") && U.has('What is your health problem?');");
+    await check('Emergency offers every doctor, suggested first', "await U.click('This is an emergency'); await U.click('Heavy bleeding'); await U.wait(1200); return U.has('Room 101') && U.has('Room 204') && U.has('Room 112');");
+    await signOut();
+
+    // a browser still signed in as someone the backend no longer knows
+    const ghost = signToken({ sub: 999999, role: 'patient', name: 'Nobody' }, { expiresInSec: 60 });
+    await load(); await run(`localStorage.setItem('careq:token', ${JSON.stringify(ghost)}); return true;`); await load(); await sleep(1500); await run(HELPERS);
+    await check('Old session: sent back to sign-in', "return U.has('Welcome back');");
+  }
 
   // ================= phone layout =================
   await load(390); await signIn('Patient', 'CQ-1003', '390168');

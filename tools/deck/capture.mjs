@@ -8,8 +8,8 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
 
-const SITE = 'http://localhost:8081';
-const API = 'http://localhost:4000/graphql';
+const SITE = process.env.SITE || 'http://localhost:8081';
+const API = process.env.API || 'http://localhost:4000/graphql';
 const OUT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
@@ -84,10 +84,20 @@ try {
   await shot('patient-labs', { token: lakshmi, before: () => click('Lab reports') });
   await shot('patient-record', { token: lakshmi, before: () => click('My record') });
 
+  // booking by health problem: suggested doctors with their queues (Lakshmi holds no token yet)
+  await shot('patient-booking', { token: lakshmi, height: 1150, before: () => click('Chest discomfort or fast heartbeat') });
+
   // emergency booking form (tall viewport so the whole form is visible)
   await shot('patient-emergency', {
-    token: lakshmi, width: 1440, height: 1500,
-    before: async () => { await click('Emergency'); await sleep(500); await click('Chest pain or pressure'); await click('I confirm this is an emergency. The care team will review my request.'); },
+    token: lakshmi, width: 1440, height: 2000,
+    before: async () => { await click('This is an emergency'); await sleep(600); await click('Chest pain or pressure'); await sleep(900); await click('I confirm this is an emergency. The care team will review my request.'); },
+  });
+
+  // front desk: a newly registered patient gets a card number and a one-time PIN
+  const fill = (label, value) => evalJs(`(() => { const i = document.querySelector('input[aria-label="${label}"]'); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '${value}'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await shot('staff-register', {
+    token: joy,
+    before: async () => { await click('Patients'); await sleep(900); await click('Register new patient'); await sleep(600); await fill('Full name', 'Meena Pillai'); await sleep(200); await fill('Age', '29'); await sleep(300); await click('Create patient card'); },
   });
 
   // doctor on a meal break: banner for patients

@@ -3,6 +3,7 @@
 //   BASE=http://host:4000 node tools/smoke/auth-smoke.mjs
 // Uses the fictional demo accounts from services/common/src/demo-accounts.js. Prints PASS/FAIL only, never secrets.
 import { DEMO_PATIENTS, DEMO_STAFF } from '../../services/common/src/demo-accounts.js';
+import { signToken } from '../../services/common/src/auth.js';
 
 const BASE = process.env.BASE || 'http://localhost:4000';
 const WAIT = Number(process.env.SMOKE_WAIT_MS || 1500); // how long to wait for a pushed event (CDC is slower than the stand-in)
@@ -173,6 +174,23 @@ const reg = (await gql(REG, { n: 'Meena Pillai', a: 29, ph: phone }, n?.token)).
 check('nurse registers a new patient and gets a card number and 6-digit PIN', /^CQ-\d{4,}$/.test(reg?.patient.cardNumber ?? '') && /^\d{6}$/.test(reg?.pin ?? ''));
 check('the new patient can sign in with that card and PIN', (await login('patient', reg?.patient.cardNumber ?? '-', reg?.pin ?? '-')).data?.login.user.role === 'patient');
 check('registering the same patient twice is refused', /already registered/.test((await gql(REG, { n: 'meena pillai', a: 29, ph: phone }, n?.token)).errors?.[0]?.message ?? ''));
+
+// --- a sign-in that has no patient behind it must not be able to break a queue ---
+const ghost = signToken({ sub: 999999, role: 'patient', name: 'Nobody' }, { expiresInSec: 60 });
+check('a session with no patient record cannot book', code(await gql('mutation{takeToken(doctorId:1){number}}', {}, ghost)) === 'UNAUTHENTICATED');
+check('the queue still loads afterwards', !(await gql('{queue(doctorId:1){waiting{patientName}}}', {}, n?.token)).errors);
+
+// --- forgotten PIN ---
+const RESET = 'mutation($p:Int!){resetPatientPin(patientId:$p){pin patient{cardNumber}}}';
+const card = reg?.patient.cardNumber ?? '-';
+check('doctor cannot reset a PIN', code(await gql(RESET, { p: reg?.patient.id }, d?.token)) === 'FORBIDDEN');
+check('patient cannot reset a PIN', code(await gql(RESET, { p: pat.id }, p?.token)) === 'FORBIDDEN');
+for (let i = 0; i < 5; i++) await login('patient', card, 'wrong-pin');
+check('a patient who forgot the PIN gets locked out', code(await login('patient', card, reg?.pin ?? '-')) === 'TOO_MANY_ATTEMPTS');
+const fresh = (await gql(RESET, { p: reg?.patient.id }, n?.token)).data?.resetPatientPin;
+check('nurse issues a new PIN', /^\d{6}$/.test(fresh?.pin ?? ''));
+check('the new PIN works and the lockout is lifted', (await login('patient', card, fresh?.pin ?? '-')).data?.login.user.role === 'patient');
+check('the old PIN no longer works', fresh?.pin === reg?.pin || !(await login('patient', card, reg?.pin ?? '-')).data);
 
 // --- lockout (last: it locks the target account) ---
 const victim = DEMO_PATIENTS[4];

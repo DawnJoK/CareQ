@@ -1,8 +1,9 @@
 // Light and dark palettes. Screens only use `colors.<name>`.
 //  - Web: every colour is a CSS variable, so switching theme repaints instantly without rebuilding any screen.
-//  - Phones: the palette follows the system setting when the app starts.
+//  - Phones: starts from the system setting; the switch updates `colors` and the app redraws (see App.js).
 import { useEffect, useState } from 'react';
 import { Appearance, Platform } from 'react-native';
+import { store } from './platform.js';
 
 //             name: [light, dark]
 const PALETTE = {
@@ -42,15 +43,27 @@ if (web) {
   document.documentElement.dataset.theme = mode;
 }
 
-/** Switching at run time is a web feature; phones follow their system setting. */
-export const canToggleTheme = web;
+export const canToggleTheme = true;
+
+function setMode(next) {
+  mode = next;
+  if (web) document.documentElement.dataset.theme = mode;
+  else Object.entries(PALETTE).forEach(([name, [light, dark]]) => { colors[name] = mode === 'dark' ? dark : light; });
+  listeners.forEach((fn) => fn(mode));
+}
 
 export function toggleTheme() {
-  if (!web) return;
-  mode = mode === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = mode;
-  try { window.localStorage.setItem('careq:theme', mode); } catch { /* ignore */ }
-  listeners.forEach((fn) => fn(mode));
+  setMode(mode === 'dark' ? 'light' : 'dark');
+  if (web) { try { window.localStorage.setItem('careq:theme', mode); } catch { /* ignore */ } } else store.set('theme', mode);
+}
+
+// phones keep the choice between launches
+if (!web) store.get('theme', null).then((saved) => { if ((saved === 'dark' || saved === 'light') && saved !== mode) setMode(saved); });
+
+/** Like StyleSheet.create, but rebuilt per theme on phones (web colours are CSS variables and repaint by themselves). */
+export function themedStyles(make) {
+  const made = {};
+  return new Proxy({}, { get: (_t, name) => { const key = web ? 'web' : mode; made[key] = made[key] ?? make(); return made[key][name]; } });
 }
 
 /** Current mode, for the few things a colour variable cannot change (icons, artwork, status bar). */

@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import {
   SessionContext, bus, gql, colors, size, store, secureToken, setAuthToken, haptic, speak, stopSpeaking, describePush, detectLang,
-  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, clearMedReminders, localize, canToggleTheme, toggleTheme, useTheme, PageTransition, SlideIn, smooth,
+  translate, LANGS, notifyNow, useBreakpoint, clearAsyncCache, clearMedReminders, localize, canToggleTheme, toggleTheme, useTheme, themedStyles, PageTransition, SlideIn, smooth,
 } from '@careq/mfe-sdk';
 import { Avatar, Badge, shadow, PageSkeleton } from '@careq/mfe-sdk/src/ui.js';
 import { MFES, homeFor } from './mfe-registry';
@@ -36,6 +36,7 @@ export default function App() {
   const theme = useTheme();
   const themeIcon = theme === 'dark' ? 'sunny' : 'moon';
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  const paint = Platform.OS === 'web' ? 'web' : theme;
   const t = useCallback((k, v) => translate(lang, k, v), [lang]);
 
   // ---- session ----
@@ -102,7 +103,7 @@ export default function App() {
   }, [user]);
 
   if (booting) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.primary} /></View>;
-  if (!user) return <SafeAreaProvider><StatusBar style={theme === 'dark' ? 'light' : 'dark'} /><LoginScreen onLogin={signIn} notice={notice} /></SafeAreaProvider>;
+  if (!user) return <SafeAreaProvider key={paint}><StatusBar style={theme === 'dark' ? 'light' : 'dark'} /><LoginScreen onLogin={signIn} notice={notice} /></SafeAreaProvider>;
 
   const nav = MFES.filter((m) => m.roles.includes(user.role));
   const active = nav.find((m) => m.id === tab) ?? nav[0];
@@ -136,7 +137,7 @@ export default function App() {
   );
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider key={paint}>
       <SessionContext.Provider value={{ user, patientId, fontScale, lang }}>
         <StatusBar style={isDesktop && theme !== 'dark' ? 'dark' : 'light'} />
         {isDesktop ? (
@@ -247,7 +248,7 @@ function Pill({ onPress, icon, label, a11y }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   shell: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
   sidebar: { width: 264, backgroundColor: colors.surface, borderRightWidth: 1, borderColor: colors.line, padding: 20 },
   logoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 26 },
@@ -282,4 +283,4 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9, minHeight: 56 },
   tabOn: { backgroundColor: colors.soft },
-});
+}));
