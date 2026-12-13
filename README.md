@@ -22,17 +22,6 @@ Postgres, MongoDB, Redis, Redpanda, Debezium, the services and monitoring, adds 
 [`services/common/src/demo-accounts.js`](services/common/src/demo-accounts.js). Keep the ports private, and stop the codespace
 when you are done so it does not use up free hours. To restart by hand: `bash scripts/codespace-start.sh`.
 
-## Looking at the stored data
-
-With the stack running (Codespaces or `docker compose up`), open the **Ports** tab:
-
-| Viewer | Port | Sign in |
-|---|---|---|
-| PostgreSQL (Adminer) | 8085 | System `PostgreSQL`, server `postgres`, user and database `careq`, password from `POSTGRES_PASSWORD` in `docker-compose.yml` |
-| MongoDB (mongo-express) | 8086 | no sign-in; database `careq_labs` |
-
-Patients, queue tokens, prescriptions, vitals and the audit log are in PostgreSQL; lab reports and medicine check-ins are in MongoDB.
-Keep these ports private: they are for demonstration only.
 
 ## Run it
 
